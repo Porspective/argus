@@ -122,9 +122,9 @@ test('known coordinates round-trip in both hemispheres and use correct axis orde
   }
   assert.throws(() => Earth.projector(4326));
 });
-test('six examples retain a valid source chain, counts and distinct dates', () => {
+test('seven examples retain a valid source chain, counts and distinct dates', () => {
   let n = 0;
-  for (const name of ['berlin', 'austin', 'hk', 'vegas', 'norman', 'phoenix']) {
+  for (const name of ['nyc', 'berlin', 'austin', 'hk', 'vegas', 'norman', 'phoenix']) {
     const info = require('../docs/data/' + name + '/frames.json');
     const r = require('../docs/data/' + name + '/result.json');
     assert(r.count > 0 && r.count < r.offsets.validCount);
@@ -136,7 +136,7 @@ test('six examples retain a valid source chain, counts and distinct dates', () =
       assert.equal(file('data/' + name + '/' + f.date + '.webp').toString('ascii', 8, 12), 'WEBP');
     }
   }
-  assert.equal(n, 45);
+  assert.equal(n, 52);
 });
 test('unsafe lookups and unsupported raster headers stop before use', async () => {
   assert.equal(Earth.span(2024, 1), '2024-01-01T00:00:00Z/2024-03-31T23:59:59Z');

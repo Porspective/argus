@@ -15,7 +15,7 @@ from PIL import Image
 HERE = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser()
 parser.add_argument(
-    "study", choices=["berlin", "hk", "austin", "norman", "vegas", "phoenix"]
+    "study", choices=["nyc", "berlin", "hk", "austin", "norman", "vegas", "phoenix"]
 )
 parser.add_argument("--remote", action="store_true")
 args = parser.parse_args()

@@ -133,10 +133,10 @@ function creditText() {
 function proof() {
   const card = canvas(1600, 1080),
     c = card.getContext('2d'),
-    bg = '#101514',
-    fg = '#f2f6f3',
-    dim = '#b7c4bf',
-    lime = '#d2fb57',
+    bg = '#f5f7fa',
+    fg = '#152942',
+    dim = '#40536c',
+    accent = '#1b54d4',
     n = scene.grid.size;
   const p = focus || { x: Math.floor(n / 2), y: Math.floor(n / 2), index: -1 };
   const { a, b, label, flagged, ok } = detail(p);
@@ -148,11 +148,11 @@ function proof() {
   }
   c.fillStyle = bg;
   c.fillRect(0, 0, 1600, 1080);
-  c.drawImage(document.querySelector('.word img'), 44, 28, 56, 56);
-  text('ARGUS', 115, 71, 'bold 39px Space');
+  c.drawImage(document.querySelector('#brand img'), 44, 28, 56, 56);
+  text('Argus', 115, 71, 'bold 39px Fraunces');
   text('SATELLITE CHANGE DETECTOR', 1555, 66, '24px Plex', dim, 800, true);
-  text(scene.info.place, 45, 156, '600 61px Space', fg, 925);
-  text(coordinate(coord(p), 5), 1555, 150, '27px Plex', lime, 605, true);
+  text(scene.info.place, 45, 156, '600 61px Fraunces', fg, 925);
+  text(coordinate(coord(p), 5), 1555, 150, '27px Plex', accent, 605, true);
   const sw = clamp(Math.round(n / view.scale), 120, n),
     sh = Math.round((sw * 554) / 748),
     sx = clamp(Math.round(p.x + 0.5 - sw / 2), 0, n - sw),
@@ -160,7 +160,7 @@ function proof() {
   pair().forEach((f, i) => {
     const x = i ? 808 : 44,
       dy = 235;
-    text((i ? 'AFTER  ' : 'BEFORE  ') + when(f.meta.date), x, 210, '24px Plex', i ? lime : dim);
+    text((i ? 'AFTER  ' : 'BEFORE  ') + when(f.meta.date), x, 210, '24px Plex', i ? accent : dim);
     c.drawImage(imageOf(f), sx, sy, sw, sh, x, dy, 748, 554);
     const cx = x + (748 * (p.x + 0.5 - sx)) / sw,
       cy = dy + (554 * (p.y + 0.5 - sy)) / sh;
@@ -173,7 +173,7 @@ function proof() {
     c.strokeStyle = '#0007';
     c.lineWidth = 6;
     c.stroke();
-    c.strokeStyle = lime;
+    c.strokeStyle = accent;
     c.lineWidth = 3;
     c.stroke();
     c.restore();
@@ -183,7 +183,7 @@ function proof() {
     label + '  ·  ' + (method !== 'simple' ? 'ARGUS' : 'RGB') + ' review',
     44,
     888,
-    '600 36px Space',
+    '600 36px Fraunces',
     fg,
     900,
   );
@@ -214,10 +214,10 @@ function proof() {
     660,
     true,
   );
-  c.fillStyle = '#35413c';
+  c.fillStyle = '#c8d4e4';
   c.fillRect(44, 976, 1511, 2);
-  text(creditText(), 44, 1037, '22px Inter', dim, 835);
-  text('porspective.github.io/argus', 1555, 1037, '23px Plex', lime, 670, true);
+  text(creditText(), 44, 1037, '22px DM', dim, 835);
+  text('porspective.github.io/argus', 1555, 1037, '23px Plex', accent, 670, true);
   return card;
 }
 function saveBlob(blob, ext) {

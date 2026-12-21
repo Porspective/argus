@@ -4,9 +4,11 @@
 
 I wanted to know where to look first if I had two satellite images of the same city, six years apart.
 
-![The same stretch of Grünheide, Germany in 2019 and 2025, with model detections outlined on the second image. Contains modified Copernicus Sentinel data 2019, 2025.](docs/preview.jpg)
+![Argus around Manhattan. Street map by OpenFreeMap and OpenMapTiles, data © OpenStreetMap contributors. Contains modified Copernicus Sentinel data 2019, 2025.](docs/preview.jpg)
 
-**Drag the divider over the trees.** The model’s first pick in this part of Grünheide lands on the factory site. Play the timeline, then open Evidence at pin 01. The vegetation index in that 100 m circle dropped from about 0.73 to 0.01. The [state’s construction record](https://brandenburg.de/cms/detail.php/144608) explains what happened there. The model only saw pixels.
+**Start on the map.** Search an address, a landmark or a town, paste a coordinate pair, or tap the map. At [Little Island](https://porspective.github.io/argus/#nyc), the starting pin is my own. A pier under construction became a park between the two dates. The five numbered pins show the model’s picks.
+
+**[Drag the divider over the trees in Germany.](https://porspective.github.io/argus/#berlin)** The model’s first pick in this part of Grünheide lands on the factory site. Play the timeline, then open Evidence at pin 01. The vegetation index in that 100 m circle dropped from about 0.73 to 0.01. The [state’s construction record](https://brandenburg.de/cms/detail.php/144608) explains what happened there. The model only saw pixels.
 
 ## Try to break it
 
@@ -16,7 +18,7 @@ I wanted to know where to look first if I had two satellite images of the same c
 - [Las Vegas](https://porspective.github.io/argus/#vegas) opens at a demolition site that missed the top five. The opening pin is manual.
 - [West Valley](https://porspective.github.io/argus/#phoenix) shows a farm field losing its green cover and turning green again. A real surface change can have a very ordinary explanation.
 
-Choose **New scan** to try a different place. Search a city, or paste latitude and longitude. Select two years and a quarter. Run a recent check to compare this quarter with last year. A wider scan covers up to 20.48 km on each side. Large areas use more memory and can take a minute or more. You can cancel without losing your last scan.
+Choose **Back to map** for another place. Pan, zoom, tap or search. Select two years, a quarter and a width, then choose **Scan this area**. The settings button next to it includes a recent check for this quarter versus last year. A wider scan covers up to 20.48 km on each side. Large areas use more memory and can take a minute or more. You can cancel without losing your last scan.
 
 ## What the program does
 
@@ -51,20 +53,22 @@ python3 -m http.server 8020 --bind 127.0.0.1 --directory docs
 node --test tests/core.cjs
 ```
 
-For an optional browser check, keep that server running. In a second terminal at the repository root, run the following. The script uses a clean browser, checks six locations, exercises the controls and exported formats, and writes captures to a temporary directory. Phone layouts and touch inputs are emulated. It also starts and cancels a real search.
+For an optional browser check, keep that server running. In a second terminal at the repository root, run the following. The script uses a clean browser, checks seven locations, exercises the controls and exported formats, and writes captures to a temporary directory. Phone layouts and touch inputs are emulated. It also starts and cancels a real search.
 
 ```sh
 npm install --no-save --package-lock=false playwright@1.62.1
 npx playwright install chromium
+node tests/map.cjs
 node tests/browser.cjs
 # To use an installed Chrome browser instead, run CHANNEL=chrome node tests/browser.cjs
 ```
 
-The included studies use local files. New scans need access to Earth Search and public S3. Their requests include the requested coordinates or scene identifiers. The location lookup runs locally. No login, API key or paid service is required. Use a current browser with WebAssembly, workers, Fetch and DecompressionStream support. JavaScript inference is available when WebAssembly is disabled.
+The included studies use local files. New scans need access to Earth Search and public S3. Their requests include the requested coordinates or scene identifiers. Local suggestions use the bundled city index. When you submit a place name, Photon receives the query. Coordinate search stays in the browser until the map or scan loads. The street map uses OpenFreeMap. Switching to satellite loads a 2025 EOX mosaic. Both services receive requests for the visible tiles. The dated comparison uses separate observations from the Sentinel archive. No login, API key or paid service is required. Use a current browser with WebAssembly, workers, Fetch and DecompressionStream support. JavaScript inference is available when WebAssembly is disabled.
 
 | File | Responsibility |
 | --- | --- |
 | [earth.js](docs/earth.js) | STAC, UTM grids, bounded TIFF range reads, reflectance scaling and local quality checks |
+| [atlas.js](docs/atlas.js) and [geography.js](docs/geography.js) | Map interaction, local search, geocoding and site selection |
 | [engine.js](docs/engine.js) | 42 features, tree interpreter and ranked search |
 | [analyze.js](docs/analyze.js) | Masking, overlapping strips and WebAssembly inference |
 | [field.js](docs/field.js) | Vegetation and water readings, patches, temporal split, image display |
@@ -74,6 +78,6 @@ The included studies use local files. New scans need access to Earth Search and 
 
 ## Credits and reuse
 
-Contains modified Copernicus Sentinel data 2019–2026. The six examples contain 45 real acquisitions. Training and evaluation use OSCD, with imagery from 2015–2018. City lookup is derived from [GeoNames](https://www.geonames.org/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The research model and compiled tree weights are shared under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Original code, model weights, upstream imagery, city data and libraries have different terms. See [credits and terms](NOTICE.md).
+Contains modified Copernicus Sentinel data 2019–2026. The seven examples contain 52 dated acquisitions. Training and evaluation use OSCD, with imagery from 2015–2018. City lookup is derived from [GeoNames](https://www.geonames.org/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The research model and compiled tree weights are shared under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Original code, model weights, upstream imagery, city data and libraries have different terms. See [credits and terms](NOTICE.md).
 
 Built by Porter Robertson.

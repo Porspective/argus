@@ -19,9 +19,14 @@ The research model was fitted from 42 derived features on four bands. The source
 
 ## Places and browser libraries
 
-The local city index uses [GeoNames cities15000](https://download.geonames.org/export/dump/), downloaded December 21, 2026 UTC under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Names, optional ASCII spellings, rounded coordinates, country and US region codes are retained. Entries are sorted by population. No geocoding service receives text typed into the search field.
+The local city index uses [GeoNames cities15000](https://download.geonames.org/export/dump/), downloaded December 21, 2026 UTC under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Names, optional ASCII spellings, rounded coordinates, country and US region codes are retained. Entries are sorted by population. The local index provides suggestions and advanced search. Submitting a name in the main map search requests [Photon](https://github.com/komoot/photon), using [OpenStreetMap data](https://www.openstreetmap.org/copyright) © OpenStreetMap contributors under ODbL. Coordinate pairs do not go to Photon.
+
+- Street map by [OpenFreeMap](https://openfreemap.org/) using [OpenMapTiles](https://openmaptiles.org/) and OpenStreetMap. The Liberty style in docs/data/streets.json is adapted with custom land, road and water colors. See [OpenFreeMap](docs/vendor/openfreemap-LICENSE.md), [OSM Liberty](docs/vendor/osm-liberty-LICENSE.md) and [OSM Bright](docs/vendor/osm-bright-gl-style-LICENSE.md) for the license terms and design credits.
+- Satellite navigation uses [EOX Maps](https://maps.eox.at/), EOxCloudless by [EOX IT Services GmbH](https://eox.at/), containing modified Copernicus Sentinel data 2025. This mosaic is for orientation only. It is served directly from EOX.
+- MapLibre GL JS 5.24.2 and Leaflet 1.9.4 are distributed locally under their [BSD licenses](docs/vendor/). Location searches and third-party map requests are independent of model inference.
+
 
 - Proj4js 2.23.0, including wkt-parser and mgrs. The [vendor directory](docs/vendor/) contains the upstream notices.
-- Inter, Space Grotesk and IBM Plex Mono distributed through Fontsource. [Font files and licenses](docs/font/) are included locally.
+- Fraunces, DM Sans, Inter, Space Grotesk and IBM Plex Mono distributed through Fontsource. [Font files and licenses](docs/font/) are included locally.
 
 Original application and training code © 2026 Porter Robertson. The separate data and library licenses above apply to their respective components.

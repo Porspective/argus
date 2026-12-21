@@ -16,8 +16,7 @@ const when = (d) =>
     timeZone: 'UTC',
   });
 const year = (d) => Number(d.slice(0, 4));
-const fmt = (n, p = 1) =>
-  n.toLocaleString('en-US', { minimumFractionDigits: p, maximumFractionDigits: p });
+const fmt = (n, p = 1) => n.toLocaleString('en-US', { minimumFractionDigits: p, maximumFractionDigits: p });
 const km = (n) => fmt(n / 10000, 2) + ' km²';
 const coordinate = ([lon, lat], p = 4) =>
   Math.abs(lat).toFixed(p) +
@@ -35,6 +34,17 @@ const canvas = (w, h) => {
   return c;
 };
 const cityDefs = {
+  nyc: {
+    place: 'Little Island',
+    country: 'New York City, United States',
+    title: 'A park in the Hudson',
+    point: [369, 417],
+    zoom: 5.9,
+    light: 0.92,
+    text: 'This hand-picked spot is Pier 55. Between the two footbridges, a park opened in 2021. The river itself also changes color. Try the timeline to see which changes last.',
+    label: 'Hudson River Park',
+    link: 'https://hudsonriverpark.org/locations/pier-55-little-island/',
+  },
   berlin: {
     place: 'Grünheide',
     country: 'Brandenburg, Germany',
@@ -194,8 +204,7 @@ async function loadFrame(s, f) {
   return f.pending;
 }
 function allHits() {
-  if (method === 'patches')
-    return (scene.meta.patches ??= Field.patches(scene.bytes, scene.grid.size));
+  if (method === 'patches') return (scene.meta.patches ??= Field.patches(scene.bytes, scene.grid.size));
   return scene.meta[method === 'model' ? 'hits' : 'simple'];
 }
 function rows() {
@@ -270,7 +279,7 @@ function keepInside() {
   view.y = clamp(view.y, marginY, n - marginY);
 }
 function renderMap() {
-  if (!scene) return;
+  if (!scene || !viewer.clientWidth || !viewer.clientHeight) return;
   keepInside();
   const r = rect(),
     dpr = Math.min(2, devicePixelRatio || 1);
@@ -281,7 +290,7 @@ function renderMap() {
     screen.height = H;
   }
   context.setTransform(dpr, 0, 0, dpr, 0, 0);
-  context.fillStyle = '#0c1111';
+  context.fillStyle = '#e2e7e9';
   context.fillRect(0, 0, r.w, r.h);
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = 'high';
@@ -305,8 +314,7 @@ function renderMap() {
   $('seam').style.left = 100 * view.split + '%';
   $('grip').setAttribute('aria-valuenow', Math.round(view.split * 100));
   $('stampA').hidden =
-    mode === 'after' ||
-    (mode === 'compare' && view.split * r.w < ($('stampA').offsetWidth || 100) + 26);
+    mode === 'after' || (mode === 'compare' && view.split * r.w < ($('stampA').offsetWidth || 100) + 26);
   $('stampB').hidden =
     mode === 'before' ||
     mode === 'single' ||
@@ -344,15 +352,11 @@ function indicators() {
     (showMask && !one ? '<b></b>Flagged<i></i>Excluded' : '') +
     (band !== 'true'
       ? '<div>' +
-        (band === 'infrared'
-          ? 'Red · strong near-infrared'
-          : 'Green · high NDVI / Blue · low NDVI') +
+        (band === 'infrared' ? 'Red · strong near-infrared' : 'Green · high NDVI / Blue · low NDVI') +
         '</div>'
       : '');
   $('seam').hidden = mode !== 'compare';
-  $('stampA').innerHTML = one
-    ? when(frame.meta.date)
-    : '<span>Before</span>' + when(scene.a.meta.date);
+  $('stampA').innerHTML = one ? when(frame.meta.date) : '<span>Before</span>' + when(scene.a.meta.date);
   $('stampB').innerHTML = '<span>After</span>' + when(scene.b.meta.date);
   const fs = one ? [frame] : pair();
   $('credit').textContent =
@@ -373,9 +377,7 @@ function indicators() {
   }
   $('filmTitle').textContent = one ? when(frame.meta.date) : 'Timeline';
   $('filmHint').textContent = one ? 'Select Compare to return' : 'Choose a capture to inspect it';
-  $('layerName').textContent = { true: 'True color', infrared: 'Infrared', vegetation: 'NDVI' }[
-    band
-  ];
+  $('layerName').textContent = { true: 'True color', infrared: 'Infrared', vegetation: 'NDVI' }[band];
 }
 function addPins() {
   const nodes = [];
@@ -442,11 +444,7 @@ function choose(p, index = -1, center = true, evidence = false) {
     jump(
       p,
       p.size
-        ? clamp(
-            (scene.grid.size / Math.max(p.right - p.left + 1, p.bottom - p.top + 1)) * 0.68,
-            1,
-            5,
-          )
+        ? clamp((scene.grid.size / Math.max(p.right - p.left + 1, p.bottom - p.top + 1)) * 0.68, 1, 5)
         : undefined,
     );
     view.split = 0.39;
@@ -479,7 +477,7 @@ function recenter() {
     renderMap();
   }
 }
-for (const id of ['shareBtn', 'exportBtn', 'method']) $(id).disabled = true;
+for (const id of ['shareBtn', 'exportBtn']) $(id).disabled = true;
 function wireMap() {
   let fingers = new Map(),
     action = '',
@@ -653,6 +651,7 @@ function renderSide() {
     isModel = method !== 'simple',
     f = $('results');
   $('place').textContent = info.place;
+  $('place').title = [info.place, info.country].join(', ');
   $('country').textContent = info.country;
   $('meta').innerHTML =
     '<span><b>' +
@@ -835,14 +834,14 @@ function renderTrace() {
           '"><i style="height:' +
           (r ? (r.ndvi + 1) * 48 : 2) +
           '%;background:' +
-          (r ? (r.ndvi < 0 ? '#76cee7' : 'var(--y)') : '#69716d') +
+          (r ? (r.ndvi < 0 ? '#2d78d6' : '#1c895f') : '#69716d') +
           '"></i><small>' +
           f.meta.date.slice(2, 4) +
           '</small></div>'
         );
       })
       .join('') +
-    '</div><p>NDVI runs from −1 to 1. Taller bars usually indicate greener cover. Blue indicates a negative value.</p>' +
+    '</div><p>NDVI runs from −1 to 1. Taller bars usually indicate greener cover. Blue indicates a negative value, green a nonnegative value.</p>' +
     (incomplete
       ? '<button class="border" id="getHistory">Load missing captures</button>'
       : '<p>' +
@@ -945,8 +944,7 @@ async function preload(s) {
     updateThumb(f);
     renderTrace();
   }
-  if (missing && id === preloadToken && scene === s)
-    toast('Some years are offline. Tap a year to retry.');
+  if (missing && id === preloadToken && scene === s) toast('Some years are offline. Tap a year to retry.');
 }
 on('playBtn', async () => {
   if (!scene) return;
@@ -974,6 +972,7 @@ on('playBtn', async () => {
   await step();
 });
 function mount(s, reset = true) {
+  Atlas.review(s);
   for (const id of ['shareBtn', 'exportBtn', 'method']) $(id).disabled = false;
   stop();
   requestFrameId++;
@@ -1026,6 +1025,7 @@ function mount(s, reset = true) {
 }
 async function loadExample(key, shared = null) {
   if (!Object.hasOwn(cityDefs, key)) key = 'berlin';
+  Atlas.loading(key);
   const t = ++token;
   stop();
   cancelJob();
@@ -1091,12 +1091,7 @@ function sourcesDialog() {
       ' px</div><div class="idlist">' +
       scene.frames
         .map(
-          (f) =>
-            '<a target="_blank" rel="noopener" href="' +
-            f.meta.source +
-            '">' +
-            f.meta.id +
-            ' ↗</a>',
+          (f) => '<a target="_blank" rel="noopener" href="' + f.meta.source + '">' + f.meta.id + ' ↗</a>',
         )
         .join('') +
       '</div>' +
@@ -1131,14 +1126,17 @@ function libraryDialog() {
       svg('search') +
       'Scan another city</button>',
   );
-  for (const el of document.querySelectorAll('[data-scene]'))
+  for (const el of $('body').querySelectorAll('[data-scene]'))
     el.onclick = () => {
       closeModal();
       updateHash(el.dataset.scene);
       loadExample(el.dataset.scene);
     };
   renderWatch();
-  on('newFromLibrary', () => newDialog());
+  on('newFromLibrary', () => {
+    closeModal();
+    Atlas.find();
+  });
 }
 on('library', libraryDialog);
 on('layersBtn', () => {
@@ -1257,22 +1255,22 @@ function newDialog(seed = null, asRecent = false) {
     '<p>Search a city or paste latitude, longitude. The two images come from the same quarter in different years.</p>' +
       '<form id="scanForm"><label class="micro" for="query">City or coordinates</label><input type="text" id="query" maxlength="100" autocomplete="off" placeholder="Try Oklahoma City or 35.23, -97.44"><div id="searchResults" role="group" aria-label="Matching locations"></div><p id="chosen" class="sub"></p>' +
       '<label class="recent"><input id="recent" type="checkbox">Recent check · this quarter vs last year</label>' +
-      selects(yearsList(), 2019, 2025) +
+      selects(yearsList(), seed?.years?.[0] || 2019, seed?.years?.[1] || 2025) +
       '<div class="option"><div><label for="season">Quarter</label><select id="season">' +
-      seasons.map((s, i) => selectOpt(1 + 3 * i, s, 4)).join('') +
+      seasons.map((s, i) => selectOpt(1 + 3 * i, s, seed?.month || 4)).join('') +
       '</select></div>' +
       '<div><label for="extent">Scan width</label><select id="extent">' +
       [512, 768, 1024, 2048]
         .map((n) => selectOpt(n, (n / 100).toFixed(2) + ' km', seed?.size || 768))
         .join('') +
       '</select></div></div>' +
-      '<p class="sub">City names stay in this tab. The search sends coordinates and dates to Earth Search and reads image tiles from AWS. <span id="sizeHint"></span> Clouds and archive gaps may prevent a match. Recent checks prefer the latest clear pass from a sample of this quarter’s captures.</p>' +
+      '<p class="sub">This advanced form looks up cities locally. The search sends coordinates and dates to Earth Search and reads image tiles from AWS. <span id="sizeHint"></span> Clouds and archive gaps may prevent a match. Recent checks prefer the latest clear pass from a sample of this quarter’s captures.</p>' +
       '<p class="alert" id="warn" role="alert" hidden></p><button class="primary big" id="runScan" type="submit">' +
       svg('cross') +
       'Scan this area</button></form>' +
       '<button class="alt" id="browse">' +
       svg('grid') +
-      'Open one of six example scans</button>',
+      'Open one of seven example scans</button>',
   );
   const input = $('query');
   let selected = null,
@@ -1299,8 +1297,7 @@ function newDialog(seed = null, asRecent = false) {
   adjust();
   const choosePlace = (p) => {
     selected = p;
-    input.value =
-      p.place === 'Custom area' ? [p.lat, p.lon].join(', ') : p.place + ', ' + p.country;
+    input.value = p.place === 'Custom area' ? [p.lat, p.lon].join(', ') : p.place + ', ' + p.country;
     $('chosen').textContent = coordinate([p.lon, p.lat], 5);
     $('searchResults').replaceChildren();
     $('warn').hidden = true;
@@ -1338,9 +1335,7 @@ function newDialog(seed = null, asRecent = false) {
       .sort((a, b) => Number(b.exact === q) - Number(a.exact === q))
       .slice(0, 6)
       .map((p) => locationLabel(p.data));
-    $('chosen').textContent = results.length
-      ? ''
-      : 'No match. Try a nearby city or paste coordinates.';
+    $('chosen').textContent = results.length ? '' : 'No match. Try a nearby city or paste coordinates.';
     $('searchResults').innerHTML = results
       .map(
         (p, i) =>
@@ -1357,8 +1352,7 @@ function newDialog(seed = null, asRecent = false) {
           '</small></span></button>',
       )
       .join('');
-    for (const el of $('searchResults').children)
-      el.onclick = () => choosePlace(results[+el.dataset.city]);
+    for (const el of $('searchResults').children) el.onclick = () => choosePlace(results[+el.dataset.city]);
   };
   input.addEventListener('input', () => {
     selected = null;
@@ -1430,7 +1424,7 @@ function newDialog(seed = null, asRecent = false) {
     );
   };
 }
-on('newScan', () => newDialog());
+on('newScan', () => Atlas.back());
 function working(text) {
   dialog(
     'Analyzing imagery',
@@ -1536,9 +1530,7 @@ function recompute(a, b, s = scene, shared = null) {
         m.info = {
           ...s.info,
           point:
-            s.key && year(a.meta.date) === 2019 && year(b.meta.date) === 2025
-              ? cityDefs[s.key].point
-              : 0,
+            s.key && year(a.meta.date) === 2019 && year(b.meta.date) === 2025 ? cityDefs[s.key].point : 0,
         };
       mount(m, !same);
       if (!shared) updateHash(s.key || 'custom');
@@ -1690,6 +1682,10 @@ function parseShared(q) {
 }
 async function openApp() {
   const raw = location.hash.slice(1);
+  if (!raw || raw === 'custom' || raw.startsWith('map=')) {
+    Atlas.open(raw);
+    return;
+  }
   if (!raw.includes('=')) {
     await loadExample(raw || 'berlin');
     return;
@@ -1716,8 +1712,7 @@ async function openApp() {
       ![512, 640, 768, 896, 1024, 2048].includes(size) ||
       ids.length !== 2 ||
       ids.some(
-        (id, i) =>
-          !Earth.validId.test(id) || id.split('_')[2].slice(0, 4) !== String(shared.years[i]),
+        (id, i) => !Earth.validId.test(id) || id.split('_')[2].slice(0, 4) !== String(shared.years[i]),
       )
     )
       throw Error();
@@ -1746,7 +1741,6 @@ async function openApp() {
   }
 }
 window.addEventListener('hashchange', openApp);
-openApp();
 
 function savedAreas() {
   try {
@@ -1780,10 +1774,7 @@ function saveWatch() {
   };
   const list = savedAreas().filter((x) => x.lat !== lat || x.lon !== lon);
   if (list.length >= 50) {
-    dialog(
-      'Saved area limit',
-      '<p>Remove an old area from your library before saving another one.</p>',
-    );
+    dialog('Saved area limit', '<p>Remove an old area from your library before saving another one.</p>');
     return;
   }
   try {
@@ -1827,6 +1818,7 @@ function renderWatch() {
     '<h3>Saved areas</h3><p class="sub">Saved in this browser only. Select an area to start a recent check. Scans run when you open them.</p>' +
     rows +
     '<button class="alt border" id="keepArea" style="margin-top:10px">Save current area</button>';
+  if (!scene || document.body.dataset.view === 'explore') $('keepArea').hidden = true;
   on('keepArea', saveWatch);
   for (const el of w.querySelectorAll('[data-watch]'))
     el.onclick = () => newDialog(list[+el.dataset.watch], true);

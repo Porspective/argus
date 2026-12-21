@@ -52,7 +52,7 @@ async function test() {
         timeout: 70000,
       });
     };
-    await p.goto(base);
+    await p.goto(base + '#berlin');
     await ready();
     const getState = async () =>
       p.evaluate(() => ({
@@ -185,6 +185,7 @@ async function test() {
     assert.equal(await p.locator('.idlist a').count(), 7);
     await close();
     await click('#newScan');
+    await click('#tuneMap');
     await fill('#query', 'Oklahoma City');
     await p.locator('[data-city="0"]').waitFor();
     await shot('lookup');
@@ -195,7 +196,9 @@ async function test() {
     await click('#runScan');
     await click('#stopJob');
     assert.equal((await getState()).scope, 'berlin');
-    for (const key of ['hk', 'austin', 'vegas', 'norman', 'phoenix']) {
+    await click('#startHere');
+    await ready();
+    for (const key of ['nyc', 'hk', 'austin', 'vegas', 'norman', 'phoenix']) {
       await click('#library');
       await click('[data-scene="' + key + '"]');
       await ready();
@@ -218,7 +221,7 @@ async function test() {
     });
     logs(ph);
     ph.setDefaultTimeout(45000);
-    await ph.goto(base);
+    await ph.goto(base + '#berlin');
     await ph.locator('#waiting').waitFor({ state: 'hidden' });
     await ph.tap('#before');
     await ph.tap('#compare');
@@ -248,6 +251,7 @@ async function test() {
     await ph.screenshot({ path: path.join(dir, 'mobileexport.jpg') });
     await ph.tap('#dismiss');
     await ph.tap('#newScan');
+    await ph.tap('#tuneMap');
     await ph.fill('#query', 'Norman');
     await ph.locator('[data-city="0"]').waitFor();
     await ph.screenshot({ path: path.join(dir, 'phoneform.jpg') });

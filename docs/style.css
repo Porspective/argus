@@ -106,7 +106,7 @@ button[aria-pressed='true'] {
 }
 button.primary {
   background: var(--y);
-  color: #151908;
+  color: white;
   font-weight: 680;
   padding: 0 16px;
 }
@@ -118,7 +118,7 @@ button.primary svg {
 }
 a {
   color: var(--y);
-  text-decoration-color: #758749;
+  text-decoration-color: #7999d2;
   text-underline-offset: 3px;
 }
 h1,
@@ -201,7 +201,7 @@ header {
   height: 38px;
 }
 #method {
-  color: #bec6c1;
+  color: var(--dim);
 }
 main {
   height: calc(100dvh - 70px);
@@ -659,10 +659,10 @@ aside {
 }
 #meta b {
   font-weight: 500;
-  color: #edf3ed;
+  color: var(--ink);
 }
 #meta span + span {
-  border-left: 1px solid #39433e;
+  border-left: 1px solid var(--line);
   padding-left: 13px;
 }
 #panelContent {
@@ -723,7 +723,7 @@ aside {
   border-radius: 0;
   padding: 0;
   font-weight: 600;
-  color: #a6b0ac;
+  color: var(--dim);
   border-bottom: 2px solid transparent;
 }
 .tabs button[aria-pressed='true'] {
@@ -744,7 +744,7 @@ aside {
   font-size: 11.5px;
   max-width: 126px;
   cursor: pointer;
-  color: #e1e8e4;
+  color: var(--ink);
 }
 .ranked {
   width: 100%;
@@ -807,7 +807,7 @@ aside {
   width: 100%;
   font-size: 12px;
   min-height: 38px;
-  color: #ccd3d0;
+  color: var(--blue);
 }
 .blurb {
   padding: 6px 9px 12px;
@@ -823,14 +823,14 @@ aside {
 }
 .readout .micro {
   margin-bottom: 8px;
-  color: #c2ccc4;
+  color: var(--dim);
 }
 .readout p {
   font-size: 12.5px;
 }
 .readout .mono {
   font: 11.5px var(--mono);
-  color: #b6c1bb;
+  color: var(--dim);
 }
 .readout .statline {
   padding: 10px 0;
@@ -872,7 +872,7 @@ aside {
 .plot small {
   display: block;
   font: 10px var(--mono);
-  color: #abb8b1;
+  color: var(--dim);
   text-align: center;
 }
 #notice {
@@ -949,7 +949,7 @@ dialog::backdrop {
   display: block;
   font-size: 12px;
   letter-spacing: 0.01em;
-  color: #c4cdc7;
+  color: var(--ink);
   margin-bottom: 6px;
 }
 #body input,
@@ -998,7 +998,7 @@ dialog::backdrop {
   font-size: 12px;
 }
 #body .location.current {
-  border-color: #a1bf54;
+  border-color: var(--blue);
 }
 #body .location > span {
   flex: 1;
@@ -1013,7 +1013,7 @@ dialog::backdrop {
 }
 #body details {
   margin-top: 15px;
-  color: #ccd5d1;
+  color: var(--dim);
   font-size: 13px;
 }
 #body summary {
@@ -1080,12 +1080,12 @@ progress {
 @media (hover: hover) {
   button:not(:disabled):hover,
   #exportBtn:hover {
-    background-color: #ffffff12;
-    color: white;
+    background-color: var(--wash);
+    color: var(--blue);
   }
   button.primary:not(:disabled):hover {
-    background: #e5ff9a;
-    color: #14190b;
+    background: #1246bc;
+    color: white;
   }
   .marker:not(:disabled):hover {
     background: transparent;
@@ -1095,7 +1095,7 @@ progress {
     color: #101513;
   }
   .ranked:hover {
-    border-color: #48504b;
+    border-color: #d6e3fc;
   }
   #library:hover {
     background: transparent;
@@ -1586,7 +1586,7 @@ progress {
   gap: 9px;
   align-items: center;
   cursor: pointer;
-  color: #d9dedb;
+  color: var(--ink);
   font-size: 13px;
   margin: 14px 0;
 }

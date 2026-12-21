@@ -3,27 +3,33 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#111414" />
+    <meta name="theme-color" content="#f9f8f5" />
     <meta name="referrer" content="no-referrer" />
-    <title>ARGUS · Satellite change detector</title>
+    <title>Argus · A map of what changed</title>
     <meta
       name="description"
       content="Find large changes in a city with Sentinel-2 satellite imagery. Sweep through years of construction, explore the evidence and run a scan in your browser."
     />
-    <meta property="og:title" content="ARGUS · Find what changed from space" />
+    <meta property="og:title" content="Argus · Explore a changing Earth" />
     <meta
       property="og:description"
-      content="Drag six years across a satellite image. See where the model looked first, then try your own city."
+      content="Find a place on the map. Compare satellite images across years, then inspect the changes."
     />
-    <meta property="og:image" content="https://porspective.github.io/argus/preview.jpg" />
+    <meta property="og:image" content="https://porspective.github.io/argus/preview.jpg?v=3" />
+    <meta
+      property="og:image:alt"
+      content="Argus on a map of Manhattan showing Little Island beside 2019 and 2025 satellite images"
+    />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:url" content="https://porspective.github.io/argus/" />
-    <link rel="icon" href="argus.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css" />
-    <link rel="preload" href="font/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href="argus.svg?v=3" type="image/svg+xml" />
+    <link rel="stylesheet" href="vendor/maplibre-gl.css" />
+    <link rel="stylesheet" href="style.css?v=3" />
+    <link rel="stylesheet" href="atlas.css?v=3" />
+    <link rel="preload" href="font/dm.woff2" as="font" type="font/woff2" crossorigin />
   </head>
-  <body>
+  <body data-view="explore">
     <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
       <defs>
         <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></symbol>
@@ -68,24 +74,118 @@
           <path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0" />
           <circle cx="12" cy="10" r="2.5" />
         </symbol>
+        <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6" /></symbol>
+        <symbol id="book" viewBox="0 0 24 24">
+          <path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4-7 4Z" />
+        </symbol>
+        <symbol id="world" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.5" />
+          <ellipse cx="12" cy="12" rx="4.5" ry="9.5" />
+          <path d="M2.5 12h19" />
+        </symbol>
+        <symbol id="atlasmap" viewBox="0 0 24 24">
+          <path d="M3 6 9 3l6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15m6-12v15" />
+        </symbol>
+        <symbol id="tune" viewBox="0 0 24 24">
+          <path d="M4 8h3m5 0h8M4 16h8m5 0h3" />
+          <circle cx="9.5" cy="8" r="2.5" />
+          <circle cx="14.5" cy="16" r="2.5" />
+        </symbol>
+        <symbol id="clock" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </symbol>
       </defs>
     </svg>
-    <header>
-      <div class="word"><img alt="" src="argus.svg" /><span>ARGUS</span></div>
-      <span class="byline">Satellite change detector</span>
-      <div class="top-actions">
-        <button id="method" aria-label="How it works" title="How it works">
-          <svg><use href="#info" /></svg><span>How it works</span>
+    <section id="globe" aria-label="Explore the world">
+      <div id="streetMap" aria-label="Interactive street and satellite map"></div>
+      <div id="mapFallback" aria-hidden="true" hidden></div>
+      <div id="locator" hidden><span>Loading map…</span></div>
+      <div id="mapMark" hidden>
+        <div id="footprint" hidden></div>
+        <button id="selectedPoint" aria-label="Show selected location"><span></span></button>
+        <button id="pointText" title="Show this place"></button>
+      </div>
+      <div id="mapTypes">
+        <button id="street" aria-pressed="true">
+          <svg><use href="#atlasmap" /></svg>Map
         </button>
-        <button id="shareBtn" class="border" aria-label="Share or export" title="Share or export">
+        <button id="aerial" aria-pressed="false">
+          <svg><use href="#layers" /></svg>Satellite
+        </button>
+      </div>
+      <div id="worldNav">
+        <button id="returnPin" title="Return to pin" aria-label="Return to pin">
+          <svg><use href="#cross" /></svg>
+        </button>
+        <button id="moreMap" title="Zoom in" aria-label="Zoom in on map">
+          <svg><use href="#plus" /></svg>
+        </button>
+        <button id="lessMap" title="Zoom out" aria-label="Zoom out on map">
+          <svg><use href="#minus" /></svg>
+        </button>
+      </div>
+      <div id="crosshair" hidden></div>
+      <button id="centerScan" hidden>
+        <svg><use href="#pin" /></svg>Pick map center
+      </button>
+      <div id="paperScale" aria-hidden="true"></div>
+      <div id="mapCredit"></div>
+      <div id="mapStatus" role="status" hidden></div>
+      <section id="selection" aria-label="Selected place"></section>
+      <button id="resume" hidden>
+        <svg><use href="#split" /></svg>Last comparison
+      </button>
+    </section>
+    <header id="atlasBar">
+      <div id="searchDock">
+        <form id="finder" role="search">
+          <button type="button" id="brand" title="Home" aria-label="Argus home">
+            <img src="argus.svg?v=3" alt="" /><span>Argus</span>
+          </button>
+          <input
+            id="where"
+            role="combobox"
+            aria-controls="matches"
+            aria-expanded="false"
+            aria-autocomplete="list"
+            name="where"
+            aria-label="Search places, addresses or coordinates"
+            maxlength="140"
+            placeholder="Search the map"
+            autocomplete="off"
+            autocorrect="off"
+            spellcheck="false"
+            enterkeyhint="search"
+          />
+          <button type="button" id="emptyQuery" aria-label="Clear search" hidden>
+            <svg><use href="#close" /></svg>
+          </button>
+          <button type="submit" id="goSearch" aria-label="Search">
+            <svg><use href="#search" /></svg>
+          </button>
+        </form>
+        <div id="resultsBox" hidden>
+          <div id="matches" role="listbox" aria-label="Location results"></div>
+          <div id="searchFoot" role="status"></div>
+        </div>
+      </div>
+      <div class="atlasActions">
+        <button id="newScan" class="reviewAction" title="Back to map" aria-label="Back to map">
+          <svg><use href="#atlasmap" /></svg><span>Back to map</span>
+        </button>
+        <button id="exploreBtn" aria-label="Explore examples and saved places" title="Explore">
+          <svg><use href="#grid" /></svg><span>Explore</span>
+        </button>
+        <button id="shareBtn" class="reviewAction" aria-label="Share or export" title="Share or export">
           <svg><use href="#share" /></svg><span>Share</span>
         </button>
-        <button class="primary" id="newScan">
-          <svg><use href="#plus" /></svg>New scan
+        <button id="method" aria-label="How it works" title="How it works">
+          <svg><use href="#info" /></svg>
         </button>
       </div>
     </header>
-    <main>
+    <main id="analysis">
       <section class="workspace" aria-label="Satellite viewer">
         <div class="toolbar">
           <div class="switch" aria-label="Image comparison">
@@ -215,8 +315,10 @@
     <script src="vendor/proj4.js"></script>
     <script src="earth.js?v=2"></script>
     <script src="field.js"></script>
-    <script src="app.js?v=2"></script>
-    <script src="export.js"></script>
-    <script src="method.js?v=2"></script>
+    <script src="app.js?v=3"></script>
+    <script src="export.js?v=3"></script>
+    <script src="method.js?v=3"></script>
+    <script src="geography.js?v=3"></script>
+    <script src="atlas.js?v=3"></script>
   </body>
 </html>
