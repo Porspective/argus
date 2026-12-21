@@ -1,17 +1,12 @@
 'use strict';
-importScripts('vendor/proj4.js', 'earth.js', 'engine.js', 'analyze.js', 'field.js');
+importScripts('vendor/proj4.js', 'earth.js?v=2', 'engine.js', 'analyze.js', 'field.js');
 const tell = (text) => postMessage({ event: 'progress', text });
-async function json(path) {
-  const r = await fetch(path);
-  if (!r.ok) throw Error('Could not load ' + path);
-  return r.json();
-}
 async function modelLoad() {
-  const model = await json('model.json');
+  const model = await Earth.asset('model.json');
   let wasm;
   try {
-    const r = await fetch('trees.wasm');
-    if (r.ok) wasm = (await WebAssembly.instantiate(await r.arrayBuffer())).instance.exports;
+    const bytes = await Earth.asset('trees.wasm', 'wasm');
+    wasm = (await WebAssembly.instantiate(bytes)).instance.exports;
   } catch (e) {
     /* Same tree interpreter in environments that disable WebAssembly. */
   }
@@ -59,7 +54,9 @@ async function doWork({ data: job }) {
         if (q.ratio > 0.94) break;
       }
       if (!best || best.ratio < 0.65)
-        throw Error('No suitable capture for this year in that quarter. The original pair is still here.');
+        throw Error(
+          'No suitable capture for this year in that quarter. The original pair is still here.',
+        );
       let bytes = 0;
       const frame = await Earth.capture(best, grid, null, (n) => {
         bytes += n;
@@ -83,7 +80,10 @@ async function doWork({ data: job }) {
       ...frames.map((f) => f.data.buffer),
     ]);
   } catch (err) {
-    postMessage({ event: 'fail', text: err.message || 'The scan could not complete. Please try again.' });
+    postMessage({
+      event: 'fail',
+      text: err.message || 'The scan could not complete. Please try again.',
+    });
   }
 }
 self.onmessage = doWork;

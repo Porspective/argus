@@ -23,7 +23,10 @@ function grid(w, h, seed = 9) {
   return out;
 }
 test('published benchmark belongs to this exact model', () => {
-  assert.equal(crypto.createHash('sha256').update(file('model.json')).digest('hex'), benchmark.sha256);
+  assert.equal(
+    crypto.createHash('sha256').update(file('model.json')).digest('hex'),
+    benchmark.sha256,
+  );
   assert.equal(benchmark.cities.length, 10);
   for (const k of ['model', 'baseline']) {
     const m = benchmark[k];
@@ -96,7 +99,8 @@ test('peak suppression uses grid distance and respects gaps', () => {
   assert(result[0].x < 15 && result[1].x > 120);
 });
 test('breakpoint requires persistence and rejects isolated spikes', () => {
-  const trace = (series) => F.trace(series.map((x, i) => ({ date: i, reading: { values: [x, x, x, x] } })));
+  const trace = (series) =>
+    F.trace(series.map((x, i) => ({ date: i, reading: { values: [x, x, x, x] } })));
   assert.equal(trace([0, 0, 0, 42, 42, 42]).end, 3);
   assert.equal(trace([0, 0, 42, 0, 0, 0]), null);
   assert.equal(trace([3, 3, 3, 3, 3, 3]), null);
@@ -156,7 +160,25 @@ test('patch grouping keeps diagonal cells separate and anchors inside a flagged 
 });
 test('packed output keeps the exact binary decision at the model threshold', () => {
   const v = Float32Array.from([model.threshold - 0.0001, model.threshold + 0.0001]);
-  const encoded = F.encode({ field: v, rgb: new Float32Array(2), valid: Uint8Array.from([1, 1]) }, model);
+  const encoded = F.encode(
+    { field: v, rgb: new Float32Array(2), valid: Uint8Array.from([1, 1]) },
+    model,
+  );
   assert.equal(encoded.bytes[2], 1);
   assert.equal(encoded.bytes[5], 3);
+});
+
+test('a transient asset failure retries, a permanent missing file stops immediately', async (t) => {
+  let calls = 0;
+  const mock = t.mock.method(globalThis, 'fetch', async (_url, options) => {
+    calls++;
+    if (calls === 1) return new Response('busy', { status: 503 });
+    assert.equal(options.cache, 'reload');
+    return new Response('{"ok":true}');
+  });
+  assert.deepEqual(await Earth.asset('example.json'), { ok: true });
+  assert.equal(calls, 2);
+  mock.mock.mockImplementation(async () => new Response('gone', { status: 404 }));
+  await assert.rejects(Earth.asset('missing.webp', 'blob'), /404/);
+  assert.equal(mock.mock.callCount(), 3);
 });

@@ -4,9 +4,10 @@ on('method', async () => {
   dialog('How ARGUS works', '<p id="methodWait">Opening the test results…</p>', true);
   let b;
   try {
-    b = await (await get('benchmark.json')).json();
+    b = await Earth.asset('benchmark.json');
   } catch (e) {
-    if ($('methodWait')) $('methodWait').textContent = 'Results unavailable. Try reloading the site.';
+    if ($('methodWait'))
+      $('methodWait').textContent = 'Results unavailable. Try reloading the site.';
     return;
   }
   if (!$('methodWait')) return;

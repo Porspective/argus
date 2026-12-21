@@ -16,7 +16,8 @@ const when = (d) =>
     timeZone: 'UTC',
   });
 const year = (d) => Number(d.slice(0, 4));
-const fmt = (n, p = 1) => n.toLocaleString('en-US', { minimumFractionDigits: p, maximumFractionDigits: p });
+const fmt = (n, p = 1) =>
+  n.toLocaleString('en-US', { minimumFractionDigits: p, maximumFractionDigits: p });
 const km = (n) => fmt(n / 10000, 2) + ' km²';
 const coordinate = ([lon, lat], p = 4) =>
   Math.abs(lat).toFixed(p) +
@@ -149,13 +150,10 @@ $('modal').addEventListener('click', (e) => {
   )
     closeModal();
 });
-async function get(path) {
-  const r = await fetch(path);
-  if (!r.ok) throw Error('Unavailable data file. Try reloading.');
-  return r;
-}
 async function decode(path, w, dual) {
-  const bmp = await createImageBitmap(await (await get(path)).blob(), { colorSpaceConversion: 'none' });
+  const bmp = await createImageBitmap(await Earth.asset(path, 'blob'), {
+    colorSpaceConversion: 'none',
+  });
   if (bmp.width !== w || bmp.height !== (dual ? w * 2 : w)) {
     bmp.close();
     throw Error('Mismatched observation dimensions.');
@@ -196,7 +194,8 @@ async function loadFrame(s, f) {
   return f.pending;
 }
 function allHits() {
-  if (method === 'patches') return (scene.meta.patches ??= Field.patches(scene.bytes, scene.grid.size));
+  if (method === 'patches')
+    return (scene.meta.patches ??= Field.patches(scene.bytes, scene.grid.size));
   return scene.meta[method === 'model' ? 'hits' : 'simple'];
 }
 function rows() {
@@ -306,7 +305,8 @@ function renderMap() {
   $('seam').style.left = 100 * view.split + '%';
   $('grip').setAttribute('aria-valuenow', Math.round(view.split * 100));
   $('stampA').hidden =
-    mode === 'after' || (mode === 'compare' && view.split * r.w < ($('stampA').offsetWidth || 100) + 26);
+    mode === 'after' ||
+    (mode === 'compare' && view.split * r.w < ($('stampA').offsetWidth || 100) + 26);
   $('stampB').hidden =
     mode === 'before' ||
     mode === 'single' ||
@@ -344,11 +344,15 @@ function indicators() {
     (showMask && !one ? '<b></b>Flagged<i></i>Excluded' : '') +
     (band !== 'true'
       ? '<div>' +
-        (band === 'infrared' ? 'Red · strong near-infrared' : 'Green · high NDVI / Blue · low NDVI') +
+        (band === 'infrared'
+          ? 'Red · strong near-infrared'
+          : 'Green · high NDVI / Blue · low NDVI') +
         '</div>'
       : '');
   $('seam').hidden = mode !== 'compare';
-  $('stampA').innerHTML = one ? when(frame.meta.date) : '<span>Before</span>' + when(scene.a.meta.date);
+  $('stampA').innerHTML = one
+    ? when(frame.meta.date)
+    : '<span>Before</span>' + when(scene.a.meta.date);
   $('stampB').innerHTML = '<span>After</span>' + when(scene.b.meta.date);
   const fs = one ? [frame] : pair();
   $('credit').textContent =
@@ -369,7 +373,9 @@ function indicators() {
   }
   $('filmTitle').textContent = one ? when(frame.meta.date) : 'Timeline';
   $('filmHint').textContent = one ? 'Select Compare to return' : 'Choose a capture to inspect it';
-  $('layerName').textContent = { true: 'True color', infrared: 'Infrared', vegetation: 'NDVI' }[band];
+  $('layerName').textContent = { true: 'True color', infrared: 'Infrared', vegetation: 'NDVI' }[
+    band
+  ];
 }
 function addPins() {
   const nodes = [];
@@ -436,7 +442,11 @@ function choose(p, index = -1, center = true, evidence = false) {
     jump(
       p,
       p.size
-        ? clamp((scene.grid.size / Math.max(p.right - p.left + 1, p.bottom - p.top + 1)) * 0.68, 1, 5)
+        ? clamp(
+            (scene.grid.size / Math.max(p.right - p.left + 1, p.bottom - p.top + 1)) * 0.68,
+            1,
+            5,
+          )
         : undefined,
     );
     view.split = 0.39;
@@ -921,14 +931,22 @@ async function displayFrame(f) {
 }
 async function preload(s) {
   const id = ++preloadToken;
+  let missing = false;
   for (const f of s.frames) {
     if (id !== preloadToken || s !== scene) return;
     if (f.data) continue;
-    await loadFrame(s, f);
-    if (s !== scene) return;
+    try {
+      await loadFrame(s, f);
+    } catch {
+      missing = true;
+      continue;
+    }
+    if (id !== preloadToken || s !== scene) return;
     updateThumb(f);
     renderTrace();
   }
+  if (missing && id === preloadToken && scene === s)
+    toast('Some years are offline. Tap a year to retry.');
 }
 on('playBtn', async () => {
   if (!scene) return;
@@ -1017,7 +1035,7 @@ async function loadExample(key, shared = null) {
   try {
     const folder = 'data/' + key + '/';
     const [m, meta] = await Promise.all(
-      ['frames.json', 'result.json'].map((file) => get(folder + file).then((r) => r.json())),
+      ['frames.json', 'result.json'].map((file) => Earth.asset(folder + file)),
     );
     const frames = m.frames.map((meta) => ({ meta, packaged: true })),
       s = { ...m, key, info: cityDefs[key], meta, frames, shared };
@@ -1073,7 +1091,12 @@ function sourcesDialog() {
       ' px</div><div class="idlist">' +
       scene.frames
         .map(
-          (f) => '<a target="_blank" rel="noopener" href="' + f.meta.source + '">' + f.meta.id + ' ↗</a>',
+          (f) =>
+            '<a target="_blank" rel="noopener" href="' +
+            f.meta.source +
+            '">' +
+            f.meta.id +
+            ' ↗</a>',
         )
         .join('') +
       '</div>' +
@@ -1276,7 +1299,8 @@ function newDialog(seed = null, asRecent = false) {
   adjust();
   const choosePlace = (p) => {
     selected = p;
-    input.value = p.place === 'Custom area' ? [p.lat, p.lon].join(', ') : p.place + ', ' + p.country;
+    input.value =
+      p.place === 'Custom area' ? [p.lat, p.lon].join(', ') : p.place + ', ' + p.country;
     $('chosen').textContent = coordinate([p.lon, p.lat], 5);
     $('searchResults').replaceChildren();
     $('warn').hidden = true;
@@ -1314,7 +1338,9 @@ function newDialog(seed = null, asRecent = false) {
       .sort((a, b) => Number(b.exact === q) - Number(a.exact === q))
       .slice(0, 6)
       .map((p) => locationLabel(p.data));
-    $('chosen').textContent = results.length ? '' : 'No match. Try a nearby city or paste coordinates.';
+    $('chosen').textContent = results.length
+      ? ''
+      : 'No match. Try a nearby city or paste coordinates.';
     $('searchResults').innerHTML = results
       .map(
         (p, i) =>
@@ -1331,7 +1357,8 @@ function newDialog(seed = null, asRecent = false) {
           '</small></span></button>',
       )
       .join('');
-    for (const el of $('searchResults').children) el.onclick = () => choosePlace(results[+el.dataset.city]);
+    for (const el of $('searchResults').children)
+      el.onclick = () => choosePlace(results[+el.dataset.city]);
   };
   input.addEventListener('input', () => {
     selected = null;
@@ -1339,8 +1366,7 @@ function newDialog(seed = null, asRecent = false) {
   });
   on('browse', libraryDialog);
   if (!places)
-    get('data/places.json')
-      .then((r) => r.json())
+    Earth.asset('data/places.json')
       .then((list) => {
         places = list.map((data) => {
           const [name, country, , , region, alias] = data;
@@ -1438,7 +1464,7 @@ function runJob(data, onDone, failAction, failLabel = 'Adjust scan') {
     on('restore', closeModal);
   }
   try {
-    wk = new Worker('worker.js');
+    wk = new Worker('worker.js?v=2');
     job = wk;
   } catch (e) {
     failed('This browser could not start a worker. Open the hosted app in a current browser.');
@@ -1510,7 +1536,9 @@ function recompute(a, b, s = scene, shared = null) {
         m.info = {
           ...s.info,
           point:
-            s.key && year(a.meta.date) === 2019 && year(b.meta.date) === 2025 ? cityDefs[s.key].point : 0,
+            s.key && year(a.meta.date) === 2019 && year(b.meta.date) === 2025
+              ? cityDefs[s.key].point
+              : 0,
         };
       mount(m, !same);
       if (!shared) updateHash(s.key || 'custom');
@@ -1649,8 +1677,8 @@ function parseShared(q) {
       : null;
   return {
     years,
-    x: num('x', 0, 1024),
-    y: num('y', 0, 1024),
+    x: num('x', 0, 2048),
+    y: num('y', 0, 2048),
     scale: num('z', 1, 8),
     split: num('cut', 0, 1),
     rank: pick('rank', ['model', 'simple', 'patches']),
@@ -1688,7 +1716,8 @@ async function openApp() {
       ![512, 640, 768, 896, 1024, 2048].includes(size) ||
       ids.length !== 2 ||
       ids.some(
-        (id, i) => !Earth.validId.test(id) || id.split('_')[2].slice(0, 4) !== String(shared.years[i]),
+        (id, i) =>
+          !Earth.validId.test(id) || id.split('_')[2].slice(0, 4) !== String(shared.years[i]),
       )
     )
       throw Error();
@@ -1751,7 +1780,10 @@ function saveWatch() {
   };
   const list = savedAreas().filter((x) => x.lat !== lat || x.lon !== lon);
   if (list.length >= 50) {
-    dialog('Saved area limit', '<p>Remove an old area from your library before saving another one.</p>');
+    dialog(
+      'Saved area limit',
+      '<p>Remove an old area from your library before saving another one.</p>',
+    );
     return;
   }
   try {

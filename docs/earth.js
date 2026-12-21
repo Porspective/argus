@@ -7,7 +7,8 @@
   const project = typeof module !== 'undefined' ? require('./vendor/proj4.js') : root.proj4;
   const stac = 'https://earth-search.aws.element84.com/v1';
   const collection = 'sentinel-2-c1-l2a';
-  const allowed = 'https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/' + collection + '/';
+  const allowed =
+    'https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/' + collection + '/';
   const bands = ['red', 'green', 'blue', 'nir'];
   const validId = /^S2[A-D]_T[0-9]{2}[A-Z]{3}_[0-9]{8}T[0-9]{6}_L2A$/;
   const requireGrid = (ok, message = 'Unexpected satellite grid. Try another place or year.') => {
@@ -18,7 +19,10 @@
     requireGrid([326, 327].includes(Math.floor(epsg / 100)) && zone >= 1 && zone <= 60);
     return project(
       'WGS84',
-      '+proj=utm +zone=' + zone + (epsg >= 32700 ? ' +south' : '') + ' +datum=WGS84 +units=m +no_defs',
+      '+proj=utm +zone=' +
+        zone +
+        (epsg >= 32700 ? ' +south' : '') +
+        ' +datum=WGS84 +units=m +no_defs',
     );
   }
   function lonlat(grid, x, y) {
@@ -27,6 +31,35 @@
   function xy(grid, lon, lat) {
     const [e, n] = projector(grid.epsg).forward([lon, lat]);
     return [(e - grid.west) / 10, (grid.north - n) / 10];
+  }
+  // App assets are small enough to retry a failed body as well as failed headers.
+  // A missing file should surface immediately rather than loop on a permanent 404.
+  async function asset(path, format = 'json') {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), 25000);
+      let transient = true;
+      try {
+        const r = await fetch(path, {
+          cache: attempt ? 'reload' : 'default',
+          signal: ctl.signal,
+          credentials: 'omit',
+        });
+        if (!r.ok) {
+          transient = r.status >= 500 || [408, 429].includes(r.status);
+          await r.body?.cancel();
+          throw Error('Unavailable data file (' + r.status + ').');
+        }
+        if (format === 'blob') return await r.blob();
+        if (format === 'wasm') return await r.arrayBuffer();
+        return await r.json();
+      } catch (error) {
+        if (!transient || attempt === 2) throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+    }
   }
   async function request(url, range, signal) {
     for (let i = 0; i < 3; i++) {
@@ -87,7 +120,10 @@
       const size = type === 3 ? 2 : 4;
       const ptr = count * size <= 4 ? at + 8 : u32(at + 8);
       requireGrid(
-        (type === 3 || type === 4) && count > 0 && count <= 4096 && ptr + size * count <= buf.byteLength,
+        (type === 3 || type === 4) &&
+          count > 0 &&
+          count <= 4096 &&
+          ptr + size * count <= buf.byteLength,
       );
       tags[tag] = Array.from({ length: count }, (_, k) => (size === 2 ? u16 : u32)(ptr + size * k));
     }
@@ -118,7 +154,10 @@
   }
   async function decompress(b, t) {
     const expected = (t.tw * t.th * t.bits) / 8;
-    const stream = new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+    const stream = new Blob([b])
+      .stream()
+      .pipeThrough(new DecompressionStream('deflate'))
+      .getReader();
     const bytes = new Uint8Array(expected);
     let pos = 0;
     for (;;) {
@@ -134,7 +173,8 @@
     requireGrid(pos === expected);
     const a = t.bits === 16 ? new Uint16Array(bytes.buffer) : bytes;
     if (t.pred === 2)
-      for (let y = 0; y < t.th; y++) for (let i = y * t.tw + 1; i < (y + 1) * t.tw; i++) a[i] += a[i - 1];
+      for (let y = 0; y < t.th; y++)
+        for (let i = y * t.tw + 1; i < (y + 1) * t.tw; i++) a[i] += a[i - 1];
     return a;
   }
   async function raster(asset, grid, step, signal, progress) {
@@ -234,7 +274,8 @@
       offy = coord(row, h);
     if (
       !snap &&
-      (Math.abs(col - offx - size / 2) > size * 0.28 || Math.abs(row - offy - size / 2) > size * 0.28)
+      (Math.abs(col - offx - size / 2) > size * 0.28 ||
+        Math.abs(row - offy - size / 2) > size * 0.28)
     )
       return null;
     return { size, west: left + offx * 10, north: top - offy * 10, epsg, tile: f.id.split('_')[1] };
@@ -263,7 +304,11 @@
     recent = false,
   }) {
     requireGrid(
-      Number.isFinite(lat) && Number.isFinite(lon) && lat >= -79 && lat <= 83 && Math.abs(lon) < 179.9,
+      Number.isFinite(lat) &&
+        Number.isFinite(lon) &&
+        lat >= -79 &&
+        lat <= 83 &&
+        Math.abs(lon) < 179.9,
       'Use a land location between 79° S and 83° N, away from the date line.',
     );
     requireGrid(
@@ -289,7 +334,8 @@
         'No common Sentinel-2 tile in those seasons. Try another quarter, year or nearby location.',
       );
     const rank = (f) => f.cloud + 0.35 * f.gap;
-    const best = (t) => lists.reduce((s, l) => s + Math.min(...l.filter((f) => f.tile === t).map(rank)), 0);
+    const best = (t) =>
+      lists.reduce((s, l) => s + Math.min(...l.filter((f) => f.tile === t).map(rank)), 0);
     tiles.sort((a, b) => best(a) - best(b));
     let winner = null;
     for (const tile of tiles.slice(0, 3)) {
@@ -323,7 +369,9 @@
       if (coverage > Math.max(min, 0.85)) break;
     }
     if (!winner || winner.coverage < min)
-      throw Error('Too little clear overlap to compare. Try a different quarter or a nearby point.');
+      throw Error(
+        'Too little clear overlap to compare. Try a different quarter or a nearby point.',
+      );
     return winner;
   }
   async function capture(pick, grid, signal, progress) {
@@ -345,7 +393,10 @@
         requireGrid(Number.isFinite(m.scale) && Number.isFinite(m.offset));
         const data = await raster(asset, grid, 1, signal, progress);
         for (let i = 0; i < n; i++) {
-          out[k * n + i] = Math.min(255, Math.max(0, Math.round((data[i] * m.scale + m.offset) * 400)));
+          out[k * n + i] = Math.min(
+            255,
+            Math.max(0, Math.round((data[i] * m.scale + m.offset) * 400)),
+          );
           if (!data[i]) out[4 * n + i] = 1;
         }
       }),
@@ -359,6 +410,7 @@
     return { data: out, meta: metadata };
   }
   const api = {
+    asset,
     projector,
     xy,
     lonlat,

@@ -144,6 +144,18 @@ async function test() {
     await click('#shareBtn');
     const url = await p.inputValue('#shareURL');
     await close();
+    // The southeast quadrant of a large scan exceeds the old 1024-cell bound.
+    assert.deepEqual(
+      await p.evaluate((link) => {
+        const q = new URLSearchParams(new URL(link).hash.slice(1));
+        q.set('x', '1487.25');
+        q.set('y', '1612.5');
+        q.set('size', '2048');
+        const v = parseShared(q);
+        return [v.x, v.y];
+      }, url),
+      [1487.25, 1612.5],
+    );
     await p.goto(url);
     await p.waitForFunction(() => showMask && !!scene);
     await ready();
