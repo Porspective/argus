@@ -1,0 +1,298 @@
+{
+  "version": "1.0",
+  "cities": [
+    {
+      "city": "brasilia",
+      "pixels": 203077,
+      "changed": 5242,
+      "model": {
+        "tp": 2004,
+        "fp": 1250,
+        "fn": 3238,
+        "tn": 196585,
+        "hits": 4,
+        "slots": 5,
+        "precision": 0.61586,
+        "recall": 0.3823,
+        "f1": 0.47175
+      },
+      "baseline": {
+        "tp": 955,
+        "fp": 2700,
+        "fn": 4287,
+        "tn": 195135,
+        "hits": 4,
+        "slots": 5,
+        "precision": 0.26129,
+        "recall": 0.18218,
+        "f1": 0.21468
+      }
+    },
+    {
+      "city": "montpellier",
+      "pixels": 192126,
+      "changed": 13054,
+      "model": {
+        "tp": 9660,
+        "fp": 2145,
+        "fn": 3394,
+        "tn": 176927,
+        "hits": 5,
+        "slots": 5,
+        "precision": 0.8183,
+        "recall": 0.74,
+        "f1": 0.77718
+      },
+      "baseline": {
+        "tp": 4927,
+        "fp": 2092,
+        "fn": 8127,
+        "tn": 176980,
+        "hits": 5,
+        "slots": 5,
+        "precision": 0.70195,
+        "recall": 0.37743,
+        "f1": 0.49091
+      }
+    },
+    {
+      "city": "norcia",
+      "pixels": 92785,
+      "changed": 1227,
+      "model": {
+        "tp": 521,
+        "fp": 3691,
+        "fn": 706,
+        "tn": 87867,
+        "hits": 1,
+        "slots": 5,
+        "precision": 0.12369,
+        "recall": 0.42461,
+        "f1": 0.19158
+      },
+      "baseline": {
+        "tp": 331,
+        "fp": 5140,
+        "fn": 896,
+        "tn": 86418,
+        "hits": 1,
+        "slots": 5,
+        "precision": 0.0605,
+        "recall": 0.26976,
+        "f1": 0.09884
+      }
+    },
+    {
+      "city": "rio",
+      "pixels": 150378,
+      "changed": 8552,
+      "model": {
+        "tp": 3033,
+        "fp": 2657,
+        "fn": 5519,
+        "tn": 139169,
+        "hits": 5,
+        "slots": 5,
+        "precision": 0.53304,
+        "recall": 0.35465,
+        "f1": 0.42592
+      },
+      "baseline": {
+        "tp": 1692,
+        "fp": 1635,
+        "fn": 6860,
+        "tn": 140191,
+        "hits": 5,
+        "slots": 5,
+        "precision": 0.50857,
+        "recall": 0.19785,
+        "f1": 0.28487
+      }
+    },
+    {
+      "city": "saclay_w",
+      "pixels": 439632,
+      "changed": 5018,
+      "model": {
+        "tp": 1698,
+        "fp": 8364,
+        "fn": 3320,
+        "tn": 426250,
+        "hits": 2,
+        "slots": 5,
+        "precision": 0.16875,
+        "recall": 0.33838,
+        "f1": 0.2252
+      },
+      "baseline": {
+        "tp": 426,
+        "fp": 8114,
+        "fn": 4592,
+        "tn": 426500,
+        "hits": 1,
+        "slots": 5,
+        "precision": 0.04988,
+        "recall": 0.08489,
+        "f1": 0.06284
+      }
+    },
+    {
+      "city": "valencia",
+      "pixels": 218008,
+      "changed": 969,
+      "model": {
+        "tp": 119,
+        "fp": 5140,
+        "fn": 850,
+        "tn": 211899,
+        "hits": 0,
+        "slots": 5,
+        "precision": 0.02263,
+        "recall": 0.12281,
+        "f1": 0.03821
+      },
+      "baseline": {
+        "tp": 242,
+        "fp": 15986,
+        "fn": 727,
+        "tn": 201053,
+        "hits": 1,
+        "slots": 5,
+        "precision": 0.01491,
+        "recall": 0.24974,
+        "f1": 0.02814
+      }
+    },
+    {
+      "city": "dubai",
+      "pixels": 490716,
+      "changed": 48689,
+      "model": {
+        "tp": 16413,
+        "fp": 8105,
+        "fn": 32276,
+        "tn": 433922,
+        "hits": 5,
+        "slots": 5,
+        "precision": 0.66943,
+        "recall": 0.3371,
+        "f1": 0.4484
+      },
+      "baseline": {
+        "tp": 9931,
+        "fp": 8292,
+        "fn": 38758,
+        "tn": 433735,
+        "hits": 5,
+        "slots": 5,
+        "precision": 0.54497,
+        "recall": 0.20397,
+        "f1": 0.29684
+      }
+    },
+    {
+      "city": "lasvegas",
+      "pixels": 589984,
+      "changed": 45270,
+      "model": {
+        "tp": 31810,
+        "fp": 8241,
+        "fn": 13460,
+        "tn": 536473,
+        "hits": 5,
+        "slots": 5,
+        "precision": 0.79424,
+        "recall": 0.70267,
+        "f1": 0.74565
+      },
+      "baseline": {
+        "tp": 23432,
+        "fp": 7826,
+        "fn": 21838,
+        "tn": 536888,
+        "hits": 5,
+        "slots": 5,
+        "precision": 0.74963,
+        "recall": 0.51761,
+        "f1": 0.61238
+      }
+    },
+    {
+      "city": "milano",
+      "pixels": 304110,
+      "changed": 2419,
+      "model": {
+        "tp": 547,
+        "fp": 245,
+        "fn": 1872,
+        "tn": 301446,
+        "hits": 4,
+        "slots": 5,
+        "precision": 0.69066,
+        "recall": 0.22613,
+        "f1": 0.3407
+      },
+      "baseline": {
+        "tp": 311,
+        "fp": 388,
+        "fn": 2108,
+        "tn": 301303,
+        "hits": 3,
+        "slots": 5,
+        "precision": 0.44492,
+        "recall": 0.12857,
+        "f1": 0.19949
+      }
+    },
+    {
+      "city": "chongqing",
+      "pixels": 397120,
+      "changed": 28637,
+      "model": {
+        "tp": 6587,
+        "fp": 2609,
+        "fn": 22050,
+        "tn": 365874,
+        "hits": 5,
+        "slots": 5,
+        "precision": 0.71629,
+        "recall": 0.23002,
+        "f1": 0.34821
+      },
+      "baseline": {
+        "tp": 1413,
+        "fp": 695,
+        "fn": 27224,
+        "tn": 367788,
+        "hits": 5,
+        "slots": 5,
+        "precision": 0.6703,
+        "recall": 0.04934,
+        "f1": 0.09192
+      }
+    }
+  ],
+  "sha256": "8d6fdfb3a050b8ea33dc28d78ae2e9f02b70b0eaed5b5eb69bb6a7a7aae14ee3",
+  "model": {
+    "tp": 72392,
+    "fp": 42447,
+    "fn": 86685,
+    "tn": 2876412,
+    "hits": 36,
+    "slots": 50,
+    "precision": 0.63038,
+    "recall": 0.45508,
+    "f1": 0.52857
+  },
+  "baseline": {
+    "tp": 43660,
+    "fp": 52868,
+    "fn": 115417,
+    "tn": 2865991,
+    "hits": 35,
+    "slots": 50,
+    "precision": 0.4523,
+    "recall": 0.27446,
+    "f1": 0.34162
+  }
+}

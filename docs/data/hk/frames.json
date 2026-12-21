@@ -1,0 +1,80 @@
+{
+ "name": "hk",
+ "lat": 22.3245,
+ "lon": 113.917,
+ "grid": {
+  "size": 896,
+  "west": 796020,
+  "north": 2476140,
+  "epsg": 32649,
+  "tile": "T49QGE"
+ },
+ "coverage": 0.9980767697704082,
+ "frames": [
+  {
+   "id": "S2A_T49QGE_20191201T030639_L2A",
+   "date": "2019-12-01",
+   "utc": "2019-12-01T03:11:47.269000Z",
+   "cloud": 0.012233,
+   "clear": 0.9988490513392857,
+   "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2A_T49QGE_20191201T030639_L2A"
+  },
+  {
+   "id": "S2B_T49QGE_20201230T030613_L2A",
+   "date": "2020-12-30",
+   "utc": "2020-12-30T03:11:46.366000Z",
+   "cloud": 0.025833,
+   "clear": 0.9958894690688775,
+   "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2B_T49QGE_20201230T030613_L2A"
+  },
+  {
+   "id": "S2B_T49QGE_20211006T030106_L2A",
+   "date": "2021-10-06",
+   "utc": "2021-10-06T03:11:46.025000Z",
+   "cloud": 0.157348,
+   "clear": 0.9958745216836735,
+   "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2B_T49QGE_20211006T030106_L2A"
+  },
+  {
+   "id": "S2B_T49QGE_20221230T031052_L2A",
+   "date": "2022-12-30",
+   "utc": "2022-12-30T03:11:47.389000Z",
+   "cloud": 0.760472,
+   "clear": 0.9978176817602041,
+   "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2B_T49QGE_20221230T031052_L2A"
+  },
+  {
+   "id": "S2A_T49QGE_20231120T030421_L2A",
+   "date": "2023-11-20",
+   "utc": "2023-11-20T03:11:45.339000Z",
+   "cloud": 1.764055,
+   "clear": 0.9957250478316326,
+   "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2A_T49QGE_20231120T030421_L2A"
+  },
+  {
+   "id": "S2B_T49QGE_20241219T030746_L2A",
+   "date": "2024-12-19",
+   "utc": "2024-12-19T03:11:48.940000Z",
+   "cloud": 0.054927,
+   "clear": 0.9960788026147959,
+   "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2B_T49QGE_20241219T030746_L2A"
+  },
+  {
+   "id": "S2C_T49QGE_20251209T030126_L2A",
+   "date": "2025-12-09",
+   "utc": "2025-12-09T03:11:56.358000Z",
+   "cloud": 1.035989,
+   "clear": 0.9984006297831632,
+   "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2C_T49QGE_20251209T030126_L2A"
+  },
+  {
+   "id": "S2A_T49QGE_20261007T030148_L2A",
+   "date": "2026-10-07",
+   "utc": "2026-10-07T03:12:01.039000Z",
+   "cloud": 0.866072,
+   "clear": 0.9961485570790817,
+   "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2A_T49QGE_20261007T030148_L2A"
+  }
+ ],
+ "month": 10
+}

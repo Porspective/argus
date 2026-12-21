@@ -1,0 +1,72 @@
+{
+ "name": "berlin",
+ "lat": 52.395,
+ "lon": 13.795,
+ "grid": {
+  "size": 896,
+  "west": 413520,
+  "north": 5810140,
+  "epsg": 32633,
+  "tile": "T33UVU"
+ },
+ "coverage": 0.9916743064413265,
+ "frames": [
+  {
+   "id": "S2B_T33UVU_20190419T101030_L2A",
+   "date": "2019-04-19",
+   "utc": "2019-04-19T10:16:14.995000Z",
+   "cloud": 0.018142,
+   "clear": 0.9916792889030612,
+   "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2B_T33UVU_20190419T101030_L2A"
+  },
+  {
+   "id": "S2B_T33UVU_20200423T100736_L2A",
+   "date": "2020-04-23",
+   "utc": "2020-04-23T10:16:03.165000Z",
+   "cloud": 0.003388,
+   "clear": 0.9939363440688775,
+   "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2B_T33UVU_20200423T100736_L2A"
+  },
+  {
+   "id": "S2B_T33UVU_20210531T101558_L2A",
+   "date": "2021-05-31",
+   "utc": "2021-05-31T10:26:06.099000Z",
+   "cloud": 0.021474,
+   "clear": 0.9983408402423469,
+   "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2B_T33UVU_20210531T101558_L2A"
+  },
+  {
+   "id": "S2A_T33UVU_20230605T101743_L2A",
+   "date": "2023-06-05",
+   "utc": "2023-06-05T10:26:09.041000Z",
+   "cloud": 0.187123,
+   "clear": 0.9978425940688775,
+   "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2A_T33UVU_20230605T101743_L2A"
+  },
+  {
+   "id": "S2A_T33UVU_20240430T102024_L2A",
+   "date": "2024-04-30",
+   "utc": "2024-04-30T10:26:08.058000Z",
+   "cloud": 0.028935,
+   "clear": 0.9977927694515306,
+   "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2A_T33UVU_20240430T102024_L2A"
+  },
+  {
+   "id": "S2C_T33UVU_20250402T101045_L2A",
+   "date": "2025-04-02",
+   "utc": "2025-04-02T10:16:31.857000Z",
+   "cloud": 0.007893,
+   "clear": 0.9999950175382653,
+   "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2C_T33UVU_20250402T101045_L2A"
+  },
+  {
+   "id": "S2C_T33UVU_20260626T101022_L2A",
+   "date": "2026-06-26",
+   "utc": "2026-06-26T10:16:08.051000Z",
+   "cloud": 0.001765,
+   "clear": 0.9987444196428571,
+   "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2C_T33UVU_20260626T101022_L2A"
+  }
+ ],
+ "month": 4
+}
