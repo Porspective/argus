@@ -31,12 +31,22 @@ async function run() {
     assert.match(await p.innerText('#growthPane'), /Norman/);
     assert.equal(await p.locator('.growthPin').count(), 3);
     assert.match(await p.innerText('.pastDelta'), /39\.8% → 43\.9%/);
+    await p.click('#housingCompare summary');
+    await p.waitForSelector('#housingCompare[open]');
+    assert.match(await p.innerText('#housingCompare'), /Cleveland County/);
+    assert.match(await p.innerText('#housingTip'), /8 to 227/);
+    const housingOriginal = await p.innerText('#housingTip');
     await p.click('#directions');
     assert.equal(await p.locator('.sectorTable>div').count(), 16);
     await p.click('#dismiss');
     const original = await p.innerText('#areaAdvice');
     await p.selectOption('#growthLens', 'business');
     assert.notEqual(await p.innerText('#areaAdvice'), original);
+    assert.notEqual(housingOriginal, await p.innerText('#housingTip'));
+    await p.waitForURL(/lens=business&housing=1/);
+    await p.reload({ waitUntil: 'domcontentloaded' });
+    await p.waitForSelector('#housingCompare[open]');
+    assert.equal(await p.inputValue('#growthLens'), 'business');
     const pixel = () => p.evaluate(() => document.querySelector('#zones').toDataURL().slice(-1800));
     await mode('past');
     assert.equal(await p.innerText('#growthYearText'), 'Lasting change');
@@ -60,6 +70,8 @@ async function run() {
     const geo = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
     assert.equal(geo.type, 'FeatureCollection');
     assert.equal(geo.history.length, 9);
+    assert.equal(geo.housing.fips, '40027');
+    assert.equal(geo.housing.janOct[2].units, 837);
     assert.equal(geo.local_test.hits, 786);
     assert.equal(geo.features.filter((f) => f.properties.kind === 'area').length, 3);
     assert.equal(

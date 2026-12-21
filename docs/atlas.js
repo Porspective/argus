@@ -416,7 +416,7 @@ const Atlas = (() => {
     const next = params.get('growth');
     if (next && !p.key && params.get('name')) p = { ...p, place: params.get('name').slice(0, 58), exact: true };
     select(p, false, false);
-    if (next && ['256', '512', '1024'].includes(next)) Outlook.start(+next, params.get('mode'));
+    if (next && ['256', '512', '1024'].includes(next)) Outlook.start(+next, params.get('mode'), params);
   }
   function loading(key) {
     Outlook.dismiss();

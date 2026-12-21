@@ -9,6 +9,10 @@ Contains modified Copernicus Sentinel data 2019–2026. ARGUS subsets and quanti
 - [Collection details and known issues](https://github.com/Element84/earth-search/blob/main/docs/collections/sentinel-2-l2a.md). The manifests under `docs/data/*/frames.json` identify every example and contain links to the original assets.
 - New scans use the actual years selected in the app. Exports carry the acquisition years or original item identifiers.
 
+## Housing context
+
+The [U.S. Census Bureau](https://www.census.gov/construction/bps/) supplies [county building permit statistics](https://www2.census.gov/econ/bps/County/) and [2025 cartographic boundaries](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html). ARGUS groups units, simplifies the boundaries and computes its own comparisons. The Bureau has not endorsed the application. See [input files and revisions](pipeline/housing-inputs.json).
+
 ## Training and evaluation
 
 The work uses OSCD, including Copernicus Sentinel imagery from 2015–2018. Cite Rodrigo Caye Daudt, Bertrand Le Saux, Alexandre Boulch and Yann Gousseau, [Urban Change Detection for Multispectral Earth Observation Using Convolutional Neural Networks](https://doi.org/10.1109/IGARSS.2018.8518015), IGARSS 2018.

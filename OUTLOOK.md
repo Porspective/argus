@@ -23,6 +23,21 @@ In Norman, the model put 786 of 2,441 gains inside 282 picks out of 2,811 eligib
 - **Local test** reruns a retrospective prediction and locates misses. **GeoJSON** exports the pin, the nearby summaries, the local comparison and cell centers with relative ranks. Ranks run from 1 to 100. A rank of 100 means the top band within this square.
 - In Austin, Chicago and Seattle you can also compare with new-building permits issued in January through November of 2024, 2025 and 2026. The portal query is optional. Gold dots aggregate 2026 records by 0.004° grid cell. Larger dots indicate more records. A permit can be canceled or left unbuilt. Coverage ends at the issuing jurisdiction, publication can lag and a record need not represent a unique structure.
 
+## What local approvals add
+
+[Open Norman’s county comparison](https://porspective.github.io/argus/#map=35.241055,-97.479505&at=norman&growth=512&mode=next&housing=1). For the first ten months of each year, Cleveland County went from 436 authorized housing units in 2025 to 837 in 2026. Authorizations in buildings with five or more units went from 8 to 227. I’d check which of those projects have actually broken ground before drawing a conclusion about traffic. [2025 Census file](https://www2.census.gov/econ/bps/County/co2510y.txt) · [2026 Census file](https://www2.census.gov/econ/bps/County/co2610y.txt)
+
+[Try a pin just south of Oklahoma City](https://porspective.github.io/argus/#map=35.467560,-97.516430&growth=1024&mode=next&name=Oklahoma%20City&spot=35.353729,-97.579850&housing=1). Clear the selected point, then expand Oklahoma County. A single square can cross a county line. The satellite map always uses the square. The housing totals follow the point inside it. The share button remembers that selection, the intended audience and the open housing comparison.
+
+The [U.S. Census Bureau Building Permits Survey](https://www.census.gov/construction/bps/methodology.html) counts new privately owned housing units authorized in permit-issuing places. A building with 100 apartments can account for 100 units. A permit can expire, and a project can change. None of these figures establish where construction started. The model never receives permit data.
+
+- The [pinned files](pipeline/housing-inputs.json) cover complete calendar years 2023–25 and January through October in each of 2024–26. There are 3,013 county equivalents with all six periods. The viewer skips statewide residual rows and missing comparisons. It adds the unit fields for one, two, three to four, and five or more units per structure. [County layout](https://www.census.gov/construction/bps/sample/cntyasc.pdf)
+- The estimates include imputed units for missing reports. The detail lists estimated totals less reported-only totals. I suppress the percentage change when either comparison has fewer than 30 units or imputation exceeds a quarter of either total. These display rules are mine. Reporting and coverage changes can still affect larger counties.
+- The browser loads a coarse regional file and tests the selected point against [2025 Census cartographic boundaries](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html). It skips ambiguous calls within roughly 250 m of a simplified edge. The outlines are for context. Legal boundaries need a more precise source. No coordinates go to the Census Bureau at runtime.
+- I checked 7,000 randomly placed points and 5,000 near original boundaries. All 5,717 returned assignments matched the original polygons. The lookup withheld 2,556 near edges and returned no coverage for 3,727. The test included points outside the U.S. or over water. Of 3,025 interior probes, 3,012 matched, one was near the simplified edge and 12 lacked a comparison period. These tests cover the geographic join only.
+- The optional municipal overlays in Austin, Chicago and Seattle measure something different. They show new-building permit records with usable locations inside the selected square, including nonresidential projects, for January through November. County housing counts and city record counts should never be added together.
+
+
 ## Evidence and geography
 
 [Impact Observatory, Esri and Microsoft](https://registry.opendata.aws/io-lulc/) classify Sentinel-2 imagery each year. ARGUS uses the 2017–2025 TIFFs in the [public source archive](https://docs.impactobservatory.com/tutorials/aws-open-data-exchange/aws-open-data-exchange.html). Built cover includes roads, roofs, paving and similar surfaces. An apparent change can come from a classification error. These labels carry no information about occupancy, prices, legal development rights, household growth or announced projects.
@@ -65,7 +80,9 @@ node pipeline/fetch-outlook.cjs "$CACHE"
 python pipeline/train-outlook.py "$CACHE" docs/growth-model.json
 node pipeline/test-outlook.cjs "$CACHE"
 node pipeline/bundle-outlook.cjs "$CACHE"
-node --test tests/core.cjs tests/outlook.cjs
+python pipeline/housing.py "$CACHE/bps"
+python pipeline/check-housing.py "$CACHE/bps"
+node --test tests/core.cjs tests/outlook.cjs tests/housing.cjs
 
 # Optional independent raster check
 python -m pip install rasterio pyproj

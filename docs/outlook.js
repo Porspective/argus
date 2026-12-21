@@ -39,9 +39,18 @@ const Outlook = (() => {
     return [p.lat.toFixed(6), p.lon.toFixed(6), n].join('/');
   }
   const plain = () => 'map=' + p.lat.toFixed(6) + ',' + p.lon.toFixed(6) + (p.key ? '&at=' + p.key : '');
+  let savedSpot = null,
+    reopenHomes = false;
   function link() {
     const extra = !p.key && p.place && p.exact ? '&name=' + encodeURIComponent(p.place.slice(0, 58)) : '';
-    return plain() + '&growth=' + n + '&mode=' + mode + extra;
+    const lens = focus === 'neighborhood' ? '' : '&lens=' + focus;
+    const area = chosen
+      ? '&spot=' + chosen.lat.toFixed(6) + ',' + chosen.lon.toFixed(6)
+      : activeIndex >= 0
+        ? '&area=' + (activeIndex + 1)
+        : '';
+    const housing = mode === 'next' && ($('housingCompare')?.open || reopenHomes) ? '&housing=1' : '';
+    return plain() + '&growth=' + n + '&mode=' + mode + extra + lens + area + housing;
   }
   function attach(place, ops) {
     p = place;
@@ -50,6 +59,7 @@ const Outlook = (() => {
   function abort() {
     stopPlaying();
     resetRecords();
+    homeTask = null;
     session++;
     clearTimeout(previewTimer);
     worker?.terminate();
@@ -172,7 +182,8 @@ const Outlook = (() => {
       header() +
       '<div class="growthLoading"><strong>Outlook unavailable</strong><p>' +
       esc(message) +
-      '</p><button id="growthRetry" class="primary">Try again</button> <button id="growthPick">Back to map</button></div>';
+      '</p><button id="growthRetry" class="primary">Try again</button> <button id="growthPick">Back to map</button><div id="countyData"></div></div>';
+    loadHomes(null);
     bindHeader();
     on('growthRetry', () => start(n, mode));
     on('growthPick', back);
@@ -229,11 +240,14 @@ const Outlook = (() => {
     };
     w.postMessage({ lat: p.lat, lon: p.lon, n });
   }
-  function start(width = 512, tab = 'next') {
+  function start(width = 512, tab = 'next', params = null) {
     if (!p) return;
     stopPlaying();
     n = width;
     mode = modes.includes(tab) ? tab : 'next';
+    savedSpot = params;
+    reopenHomes = mode === 'next' && params?.get('housing') === '1';
+    if (params) focus = Object.hasOwn(lensLabels, params.get('lens')) ? params.get('lens') : 'neighborhood';
     activeIndex = -1;
     chosen = null;
     bodyYear = -1;
@@ -467,6 +481,177 @@ const Outlook = (() => {
     );
   }
 
+  // Keep the county evidence separate from the model and the citywide query.
+  // Selecting a watch area can cross a county line within the same square.
+  let homeTask;
+  const fmt = (n) => n.toLocaleString('en-US');
+  const unitMix = [
+    ['single', '1 unit'],
+    ['twoToFour', '2–4 units'],
+    ['fivePlus', '5+ units'],
+  ];
+  function homeAdvice(r) {
+    if (r.estimated || r.small) return homeCheck(r);
+    const [, last, now] = r.janOct;
+    const change = (key) => Math.abs(now[key] - last[key]);
+    const [[key]] = unitMix.slice().sort(([a], [b]) => change(b) - change(a));
+    if (change(key) < 20) return homeCheck(r);
+    const type = {
+      single: 'In single-unit buildings',
+      twoToFour: 'In buildings with 2–4 homes',
+      fivePlus: 'In buildings with 5+ homes',
+    }[key];
+    return (
+      type +
+      ', authorizations ' +
+      (last[key] < now[key] ? 'rose' : 'fell') +
+      ' from ' +
+      fmt(last[key]) +
+      ' to ' +
+      fmt(now[key]) +
+      '. ' +
+      homeCheck(r)
+    );
+  }
+  function homeCheck(r) {
+    const [, prior, latest] = r.janOct;
+    if (r.estimated)
+      return 'Much of this comparison is estimated. Confirm the counts with the local permitting office before relying on a change.';
+    if (r.small)
+      return 'A few projects can change these totals. Check individual applications and start dates.';
+    const big = Math.abs(latest.fivePlus - prior.fivePlus);
+    const large =
+      (big > 0 && big >= Math.max(20, Math.abs(r.diff) * 0.4)) || latest.fivePlus >= latest.units * 0.5;
+    if (focus === 'business')
+      return large
+        ? 'Look up opening dates for large residential projects and check nearby foot traffic before estimating new customers.'
+        : 'Compare occupied homes along your route with recent authorizations. New customers may be far from the search point.';
+    if (focus === 'city')
+      return large
+        ? 'Check the largest apartment sites against utility capacity and transit access. A single approval can move the county total.'
+        : 'Compare subdivision plats and utility extensions with the areas on the map. Check how much of the county total falls inside the city.';
+    if (large)
+      return 'Check which large residential projects have started and how their access roads connect to your commute.';
+    if (r.relative < -0.1)
+      return 'Check the latest starts and completions. Earlier projects could still be adding homes despite fewer approvals.';
+    if (r.relative > 0.1)
+      return 'Check which subdivisions are underway and compare their access roads with the streets you use.';
+    return 'Compare nearby permits with completed homes. Growth can move across the county even with similar totals.';
+  }
+  function homePanel(r, where) {
+    if (!r) return '';
+    if (r.edge)
+      return '<p class="countyCaution">Near a mapped county edge. Move the pin farther inside the county to check housing permits.</p>';
+    const [, last, now] = r.janOct;
+    const rate = r.relative;
+    const tag =
+      rate == null
+        ? ''
+        : Math.abs(rate) < 0.005
+          ? 'Steady'
+          : (rate > 0 ? '+' : '−') + Math.round(Math.abs(rate) * 100) + '%';
+    const meter = Math.max(1, ...r.janOct.map((v) => v?.units || 0));
+    const mix = unitMix
+      .map(
+        ([key, label]) =>
+          '<tr><th scope="row">' +
+          label +
+          '</th><td>' +
+          fmt(last[key]) +
+          '</td><td>' +
+          fmt(now[key]) +
+          '</td></tr>',
+      )
+      .join('');
+    const annual = r.annual
+      .filter(Boolean)
+      .map((v) => '<span>' + v.period + ' <b>' + fmt(v.units) + '</b></span>')
+      .join('');
+    return (
+      '<details id="housingCompare" class="housePanel"><summary><span class="houseHead"><b>' +
+      esc(r.name) +
+      '</b><i aria-hidden="true"></i></span>' +
+      '<span class="houseWhat">Housing units authorized · Jan–Oct</span>' +
+      '<span class="houseCompare"><span>2025 <b>' +
+      fmt(last.units) +
+      '</b></span><span aria-hidden="true">→</span><span>2026 <b>' +
+      fmt(now.units) +
+      '</b></span>' +
+      (tag ? '<strong>' + tag + '</strong>' : '') +
+      '</span></summary><div class="houseData">' +
+      '<p>Entire county containing ' +
+      esc(where) +
+      '. Includes estimates. A permit can expire before construction starts.</p>' +
+      '<div class="houseBars">' +
+      r.janOct
+        .filter(Boolean)
+        .map(
+          (v) =>
+            '<div><span>' +
+            v.period.slice(0, 4) +
+            '</span><span><i style="width:' +
+            ((100 * v.units) / meter).toFixed(2) +
+            '%"></i></span><b>' +
+            fmt(v.units) +
+            '</b></div>',
+        )
+        .join('') +
+      '</div>' +
+      '<table><caption>Authorized homes · Jan–Oct</caption><thead><tr><th scope="col">Building size</th><th scope="col">2025</th><th scope="col">2026</th></tr></thead><tbody>' +
+      mix +
+      '</tbody></table>' +
+      '<p id="housingTip">' +
+      esc(homeAdvice(r)) +
+      '</p>' +
+      '<small>Units estimated for missing reports · 2025 (' +
+      fmt(last.imputed) +
+      ') · 2026 (' +
+      fmt(now.imputed) +
+      ')</small>' +
+      '<div class="houseAnnual"><b>Full calendar years</b><div>' +
+      annual +
+      '</div></div>' +
+      '<small>U.S. Census Bureau · <a href="' +
+      r.provider +
+      '" target="_blank" rel="noreferrer">County files</a> · <a href="https://www.census.gov/construction/bps/methodology.html" target="_blank" rel="noreferrer">Method</a><br>Separate from the forecast. Figures may change.</small></div></details>'
+    );
+  }
+  function loadHomes(spot) {
+    const expand = reopenHomes;
+    reopenHomes = false;
+    const pin = spot || p,
+      where = spot ? (spot.rank ? 'area ' + spot.rank : 'the selected point') : 'the map center';
+    const target = $('countyData');
+    const job = (homeTask = { lat: pin.lat, lon: pin.lon, where, report: null });
+    if (!window.CountyHousing || !CountyHousing.possible(job)) return;
+    job.ready = CountyHousing.get(job)
+      .then((r) => {
+        if (homeTask !== job || !shown) return;
+        job.report = r;
+        if (target?.isConnected) {
+          target.innerHTML = homePanel(r, where);
+          const details = target.querySelector('details');
+          if (details) {
+            details.ontoggle = () => {
+              if (!target.isConnected || homeTask !== job || !shown) return;
+              if (details.open) details.scrollIntoView({ block: 'start', behavior: 'instant' });
+              updateHash(link());
+            };
+            if (expand) details.open = true;
+          }
+        }
+      })
+      .catch(() => {
+        // A missing optional file does not block the base analysis or export.
+        if (homeTask !== job || !shown || !target?.isConnected) return;
+        target.innerHTML = '<button class="contextLink" id="retryCounty">Retry county housing data</button>';
+        on('retryCounty', () => {
+          target.replaceChildren();
+          loadHomes(spot);
+        });
+      });
+  }
+
   // Permit evidence is deliberately outside the model. The city query is
   // triggered by the user and can fail without changing a growth result.
   let civic,
@@ -628,6 +813,8 @@ const Outlook = (() => {
     }
   }
   function display() {
+    const restore = savedSpot;
+    savedSpot = null;
     pane.innerHTML =
       header() +
       '<nav id="growthTabs" aria-label="Explore growth">' +
@@ -638,6 +825,16 @@ const Outlook = (() => {
       '<section id="growthBody" tabindex="0" aria-label="Outlook details"></section>';
     bindHeader();
     for (const e of pane.querySelectorAll('[data-mode]')) e.onclick = () => setMode(e.dataset.mode);
+    if (restore) {
+      const spot = restore.get('spot') || '',
+        area = Number(restore.get('area')) - 1;
+      const point = spot.length <= 48 ? userPoint(spot) : null;
+      if (point && Math.abs(point.lon) <= 180 && Math.abs(point.lat) < 85 && inspect(point)) return;
+      if (Number.isInteger(area) && area >= 0 && area < data.sites.length && mode === 'next') {
+        pickSite(area, true);
+        return;
+      }
+    }
     renderMain();
     paintMap();
   }
@@ -975,6 +1172,7 @@ const Outlook = (() => {
       warning(d) +
       (s || d.sites.length ? advice(d, s || d.sites[0]) : '') +
       siteList(d) +
+      '<div id="countyData"></div>' +
       '<div id="localRecords">' +
       recordView() +
       '</div>' +
@@ -1164,7 +1362,8 @@ const Outlook = (() => {
         '<h3>What might come next?</h3><p>A model trained on 55 study areas combines 60 features in 125 boosted decision trees. For each ~320 m cell it considers recent changes, nearby development, distance from growth and remaining land cover. It ranks where mapped cover could change from non-built in 2022–25 to built in both 2027 and 2028.</p>' +
         '<p>The model needs stable candidate land. This excludes water, snow and previously built samples. Purple shows top-decile cells, darkest on candidate land. Numbered pins highlight up to three separated clusters. Directions sum the model signal within a circle around your pin. A leading sector needs at least 18% of the signal and a lead of four percentage points.</p>' +
         '<h3>How much should I trust it?</h3><p>In 24 held-out areas, the top tenth captured 32.4% of later mapped gains on average, versus 26.1% for following recent growth. This was a geographic holdout. The training labels run through 2023 and model selection used separate cities through 2025. The test replays older inputs with a model built later.</p>' +
-        '<p>Advice is based on land-cover rules. The model uses no permit, zoning, price or population data. An optional city check in Austin, Chicago and Seattle requests aggregate counts of new-building permit records in 0.004° cells. Dots represent groups, with larger dots for more records. A permit direction needs at least 20 records inside the central circle. The satellite model never sees those records. The colors are relative ranks within your square. They do not confirm approved construction, street-level changes or future values.</p>' +
+        '<p>For covered U.S. counties, compare new privately owned housing units authorized in January through October of each year. County figures include imputed estimates and follow the selected point. The viewer withholds close boundary calls and omits percentage comparisons for small or heavily imputed totals. Full calendar years are shown separately.</p>' +
+        '<p>Area suggestions use land-cover rules. The housing note also considers building size and permit counts. The model uses no permit, zoning, price or population data. An optional city check in Austin, Chicago and Seattle requests aggregate counts of new-building permit records in 0.004° cells. Dots represent groups, with larger dots for more records. A permit direction needs at least 20 records inside the central circle. The satellite model never sees those records. The colors are relative ranks within your square. They do not confirm approved construction, street-level changes or future values.</p>' +
         '<p>' +
         source +
         ' · CC BY 4.0 · ' +
@@ -1175,8 +1374,12 @@ const Outlook = (() => {
         '<p><a href="https://github.com/Porspective/argus/blob/main/OUTLOOK.md" target="_blank" rel="noreferrer">Model and evaluation</a> · <a href="growth-test.json" target="_blank" rel="noreferrer">Results by city</a></p></div>',
     );
   }
-  function geoExport() {
-    const d = data;
+  async function geoExport() {
+    const d = data,
+      saved = homeTask;
+    if (saved?.ready && !saved.report)
+      await Promise.race([saved.ready, new Promise((resolve) => setTimeout(resolve, 1800))]);
+    if (!shown || data !== d || saved !== homeTask) return;
     const features = [];
     function point(lon, lat, properties) {
       features.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties });
@@ -1227,6 +1430,8 @@ const Outlook = (() => {
       local_test: { ...d.test.metric, edge: d.test.edge, recent: d.test.momentum },
       features,
     };
+    if (saved?.report?.fips)
+      set.housing = { ...saved.report, pin: { lat: saved.lat, lon: saved.lon, where: saved.where } };
     if (civic)
       set.permits = {
         provider: cityURL(civic.source),
@@ -1268,6 +1473,8 @@ const Outlook = (() => {
       source +
       ' · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a></small></footer>';
     body.scrollTop = 0;
+    loadHomes(s);
+    updateHash(link());
     if (s) {
       on('clearSpot', () => {
         chosen = null;
@@ -1296,7 +1503,9 @@ const Outlook = (() => {
       if ($('growthLens'))
         $('growthLens').onchange = (e) => {
           focus = e.target.value;
+          updateHash(link());
           $('areaAdvice').textContent = checks(d, s || d.sites[0]);
+          if ($('housingTip') && homeTask?.report) $('housingTip').textContent = homeAdvice(homeTask.report);
         };
       on('historyLink', () => setMode('past'));
       on('testLink', () => setMode('test'));

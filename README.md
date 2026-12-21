@@ -8,6 +8,8 @@ I wanted to see where a city was growing and whether my code could spot where it
 
 **[Test the model in Norman](https://porspective.github.io/argus/#map=35.241055,-97.479505&at=norman&growth=512&mode=test).** I gave three methods the same task. With the local maps through 2022 as inputs, pick the 10% of eligible cells worth checking. Across 24 held-out areas, the model’s picks contained **32.4%** of later mapped gains on average. Following recent development got **26.1%**. The simpler method won in Las Vegas.
 
+**[Check the housing permits near Norman](https://porspective.github.io/argus/#map=35.241055,-97.479505&at=norman&growth=512&mode=next&housing=1).** The map follows housing authorizations in 3,013 U.S. counties and county equivalents. Select a point across a county line and the comparison follows it. County housing totals and the optional city permit maps are separate checks on the forecast.
+
 [See the growth model, misses and limits](OUTLOOK.md) · [Download the 24 city results](docs/growth-test.json)
 
 The map can look up cities, addresses, landmarks and coordinates. The local index has 237,873 places. A location can be searchable even when its imagery is incomplete. If the evidence is weak, ARGUS marks the uncertainty or withholds the forecast.
@@ -58,7 +60,7 @@ The site is static. Serve the public directory over HTTP so workers and local da
 ```sh
 python3 -m http.server 8020 --bind 127.0.0.1 --directory docs
 # Open http://127.0.0.1:8020/
-node --test tests/core.cjs tests/outlook.cjs
+node --test tests/core.cjs tests/outlook.cjs tests/housing.cjs
 ```
 
 For an optional browser check, keep that server running. In a second terminal at the repository root, run the following. The script uses a clean browser, checks seven locations, exercises the controls and exported formats, and writes captures to a temporary directory. Phone layouts and touch inputs are emulated. It also starts and cancels a real search.
