@@ -5,15 +5,15 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#f9f8f5" />
     <meta name="referrer" content="no-referrer" />
-    <title>Argus · A map of what changed</title>
+    <title>Argus · City growth and satellite change</title>
     <meta
       name="description"
-      content="Find large changes in a city with Sentinel-2 satellite imagery. Sweep through years of construction, explore the evidence and run a scan in your browser."
+      content="Search a city, compare satellite images, and explore where development could spread in 2027–28. Check earlier predictions on the same map."
     />
     <meta property="og:title" content="Argus · Explore a changing Earth" />
     <meta
       property="og:description"
-      content="Find a place on the map. Compare satellite images across years, then inspect the changes."
+      content="Look up a city, see how it grew and test where development might go next."
     />
     <meta property="og:image" content="https://porspective.github.io/argus/preview.jpg?v=3" />
     <meta
@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="vendor/maplibre-gl.css" />
     <link rel="stylesheet" href="style.css?v=3" />
     <link rel="stylesheet" href="atlas.css?v=3" />
+    <link rel="stylesheet" href="outlook.css?v=4" />
     <link rel="preload" href="font/dm.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body data-view="explore">
@@ -91,6 +92,7 @@
           <circle cx="9.5" cy="8" r="2.5" />
           <circle cx="14.5" cy="16" r="2.5" />
         </symbol>
+        <symbol id="trend" viewBox="0 0 24 24"><path d="m3 18 7-7 4 4 7-9M14 6h7v7" /></symbol>
         <symbol id="clock" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="9" />
           <path d="M12 7v5l3 2" />
@@ -101,6 +103,13 @@
       <div id="streetMap" aria-label="Interactive street and satellite map"></div>
       <div id="mapFallback" aria-hidden="true" hidden></div>
       <div id="locator" hidden><span>Loading map…</span></div>
+      <div id="outlookPaint" hidden>
+        <canvas id="zones" aria-hidden="true"></canvas>
+        <div id="spots"></div>
+        <div id="readPoint" hidden></div>
+      </div>
+      <div id="zoneLegend" hidden></div>
+      <section id="growthPane" aria-label="AI growth outlook" hidden></section>
       <div id="mapMark" hidden>
         <div id="footprint" hidden></div>
         <button id="selectedPoint" aria-label="Show selected location"><span></span></button>
@@ -272,16 +281,13 @@
             <div id="timeline"></div>
           </div>
         </div>
-        <div class="credits">
-          <span id="credit"></span><span id="resolution">Sentinel-2 · 10 m / px</span>
-        </div>
+        <div class="credits"><span id="credit"></span><span id="resolution">Sentinel-2 · 10 m / px</span></div>
       </section>
       <aside id="panel" aria-label="Scan details">
         <div class="head">
           <button id="library" aria-label="Choose another example">
             <span
-              ><span id="place" role="heading" aria-level="1">Grünheide</span
-              ><span id="country"></span></span
+              ><span id="place" role="heading" aria-level="1">Grünheide</span><span id="country"></span></span
             ><span class="change"
               ><svg><use href="#chev" /></svg
             ></span>
@@ -317,8 +323,12 @@
     <script src="field.js"></script>
     <script src="app.js?v=3"></script>
     <script src="export.js?v=3"></script>
-    <script src="method.js?v=3"></script>
-    <script src="geography.js?v=3"></script>
-    <script src="atlas.js?v=3"></script>
+    <script src="method.js?v=4"></script>
+    <script src="geography.js?v=4"></script>
+    <script src="towns.js?v=4"></script>
+    <script src="cover.js?v=4"></script>
+    <script src="permits.js?v=4"></script>
+    <script src="outlook.js?v=4"></script>
+    <script src="atlas.js?v=4"></script>
   </body>
 </html>

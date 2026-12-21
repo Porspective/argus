@@ -23,9 +23,7 @@ const Geography = (() => {
       street = [p.housenumber, p.street].filter(Boolean).join(' ');
     const place = address(p.name || street || p.city || p.county || p.state || p.country);
     const country = unique(
-      [street, p.city || p.locality || p.county, p.state, p.country]
-        .map(address)
-        .filter((v) => v !== place),
+      [street, p.city || p.locality || p.county, p.state, p.country].map(address).filter((v) => v !== place),
     );
     if (!place) return null;
     const level = {
@@ -201,14 +199,13 @@ const Geography = (() => {
         })
           .on('tileload', available)
           .on('tileerror', () => {
-            if (!drawn)
-              callbacks.status('Satellite map unavailable. Use Explore to see the bundled examples.');
+            if (!drawn) callbacks.status('Satellite map unavailable. Use Explore to see the bundled examples.');
           })
           .addTo(deck);
         engine = {
           aim(p, animate = true) {
             const z = actualZoom(p) + 1;
-            const center = deck.project([p.lat, p.lon], z).subtract(L.point(...shift()));
+            const center = deck.project([p.lat, p.lon], z).subtract(L.point(...(p.mapOffset || shift())));
             deck.setView(deck.unproject(center, z), z, { animate: animate && !reduce() });
             update();
           },
@@ -275,7 +272,7 @@ const Geography = (() => {
           map.easeTo({
             center: position(p),
             zoom: actualZoom(p),
-            offset: shift(),
+            offset: p.mapOffset || shift(),
             duration: animate && !reduce() ? 650 : 0,
             essential: false,
           });
@@ -305,8 +302,7 @@ const Geography = (() => {
           const closeUp = aerial && map.getZoom() > maxPhotoZoom;
           map.setMaxZoom(aerial ? maxPhotoZoom : 18.5);
           if (closeUp && at) engine.aim({ ...at, zoom: 13.1 }, false);
-          for (const id of originalLayers)
-            map.setLayoutProperty(id, 'visibility', aerial ? 'none' : 'visible');
+          for (const id of originalLayers) map.setLayoutProperty(id, 'visibility', aerial ? 'none' : 'visible');
           map.setLayoutProperty('aerialLayer', 'visibility', aerial ? 'visible' : 'none');
           credit(aerial);
           callbacks.status(closeUp ? 'Showing the 2025 mosaic at satellite scale.' : '');

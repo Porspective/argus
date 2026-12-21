@@ -107,11 +107,12 @@ const Atlas = (() => {
   }
   function measure(engine) {
     if (!engine || !activePlace || !exploring()) return;
+    if (Outlook.opened()) Outlook.measure(engine);
     const mark = $('mapMark');
     const point = engine.project(activePlace);
     mark.style.left = point.x + 'px';
     mark.style.top = point.y + 'px';
-    mark.hidden = false;
+    mark.hidden = Outlook.opened();
     const [lon, lat] = engine.center();
     const scale = (40075016.69 * Math.cos((lat * Math.PI) / 180)) / (512 * 2 ** engine.zoom());
     const sizes = [
@@ -128,10 +129,11 @@ const Atlas = (() => {
       point.y > innerHeight - 75 ||
       Math.hypot(point.x - innerWidth / 2, point.y - innerHeight / 2) > Math.max(230, innerWidth * 0.24);
     $('centerScan').hidden = $('crosshair').hidden =
+      Outlook.opened() ||
       !far ||
       sleepInView() ||
       (phone() && !panel.hidden && panel.getBoundingClientRect().top < innerHeight / 2 + 30);
-    $('resume').hidden = !lastScene || !panel.hidden || far;
+    $('resume').hidden = Outlook.opened() || !lastScene || !panel.hidden || far;
     const field = $('footprint');
     if (field) {
       const size =
@@ -149,7 +151,9 @@ const Atlas = (() => {
     boot = Geography.create(p, {
       status,
       move: measure,
-      point: select,
+      point: (target) => {
+        if (!Outlook.inspect(target)) select(target);
+      },
       ready(engine) {
         $('locator').hidden = true;
         measure(engine);
@@ -157,8 +161,9 @@ const Atlas = (() => {
     })
       .then((engine) => {
         deck = engine;
+        if (Outlook.opened()) Outlook.fit(false);
         $('locator').hidden = true;
-        if (activePlace !== p) deck.aim(activePlace, false);
+        if (activePlace !== p && !Outlook.opened()) deck.aim(activePlace, false);
         measure(deck);
       })
       .catch(() => {
@@ -253,7 +258,11 @@ const Atlas = (() => {
         : s?.text;
     panel.innerHTML =
       '<div class="cardInner"><div class="eyebrow">' +
-      (ready ? svg('clock') + 'Satellite history' : svg('pin') + 'Selected location') +
+      '<button id="growthOpen" title="See where the city could grow next">' +
+      svg('trend') +
+      'AI growth outlook' +
+      svg('next') +
+      '</button>' +
       '<div><button id="remember">' +
       svg('book') +
       '</button><button id="hidePlace" aria-label="Close place" title="Close place">' +
@@ -270,9 +279,7 @@ const Atlas = (() => {
             ? ''
             : '<div class="coords">' + coordinate(worldCoord(p)) + '</div>') +
           '<div class="rangePair">' +
-          selects(yearsList(), 2019, 2025)
-            .replaceAll('firstYear', 'yearA')
-            .replaceAll('lastYear', 'yearB') +
+          selects(yearsList(), 2019, 2025).replaceAll('firstYear', 'yearA').replaceAll('lastYear', 'yearB') +
           '</div>' +
           '<div class="scanOptions"><label>Season<select id="mapQuarter">' +
           seasons.map((s, i) => selectOpt(1 + i * 3, s, p.month || 4)).join('') +
@@ -282,6 +289,7 @@ const Atlas = (() => {
             .join('') +
           '</select></label></div>' +
           '<p class="searchCaption">Compare the clearest available views from both years. Clouds can limit coverage.</p>') +
+      '<button id="miniTrend" hidden></button>' +
       '<p role="alert" class="alert" id="scanWarning" hidden></p>' +
       '<div class="cardActions"><button id="startHere" class="primary">' +
       svg(ready ? 'split' : 'cross') +
@@ -293,6 +301,7 @@ const Atlas = (() => {
       '</button></div></div>';
     markSaved();
     on('remember', saveArea);
+    on('growthOpen', () => Outlook.start());
     on('hidePlace', () => {
       panel.hidden = true;
       measure(deck);
@@ -349,6 +358,9 @@ const Atlas = (() => {
 
   function select(p, animate = true, write = true) {
     if (!p || !Geography.within(worldCoord(p))) return;
+    const follow = Outlook.opened() && write;
+    const previous = Outlook.settings();
+    Outlook.clear();
     closeSearch();
     stop();
     token++;
@@ -358,6 +370,25 @@ const Atlas = (() => {
     document.body.dataset.view = 'explore';
     activePlace = p;
     buildCard();
+    Outlook.attach(p, {
+      deck: () => deck,
+      restore: () => {
+        panel.hidden = false;
+        if (deck) {
+          deck.aim(p);
+          measure(deck);
+        }
+      },
+      pick: (target) => {
+        Outlook.clear();
+        select(target, false);
+      },
+      inspect: (point) => {
+        Outlook.clear();
+        select(point, false);
+        $('startHere').focus({ preventScroll: true });
+      },
+    });
     window.scrollTo(0, 0);
     if (!boot) initMap(p);
     if (deck) {
@@ -365,8 +396,9 @@ const Atlas = (() => {
       deck.aim(p, animate);
       measure(deck);
     }
-    if (write)
-      updateHash('map=' + p.lat.toFixed(6) + ',' + p.lon.toFixed(6) + (p.key ? '&at=' + p.key : ''));
+    if (write) updateHash('map=' + p.lat.toFixed(6) + ',' + p.lon.toFixed(6) + (p.key ? '&at=' + p.key : ''));
+    if (follow) Outlook.start(previous.width, previous.mode);
+    else if (write && !p.key) Outlook.preview();
   }
   function open(raw) {
     closeModal();
@@ -378,17 +410,22 @@ const Atlas = (() => {
       const coord = userPoint(q.get('map') || ''),
         k = q.get('at');
       if (Object.hasOwn(studies, k)) p = studies[k];
-      else if (coord && Geography.within(worldCoord(coord)))
-        p = { ...coord, place: 'Dropped pin', zoom: 13 };
+      else if (coord && Geography.within(worldCoord(coord))) p = { ...coord, place: 'Dropped pin', zoom: 13 };
     }
+    const params = new URLSearchParams(raw);
+    const next = params.get('growth');
+    if (next && !p.key && params.get('name')) p = { ...p, place: params.get('name').slice(0, 58), exact: true };
     select(p, false, false);
+    if (next && ['256', '512', '1024'].includes(next)) Outlook.start(+next, params.get('mode'));
   }
   function loading(key) {
+    Outlook.dismiss();
     targetKey = key;
     closeSearch();
     document.body.dataset.view = 'review';
   }
   function review(s) {
+    Outlook.dismiss();
     closeSearch();
     document.body.dataset.view = 'review';
     lastScene = s;
@@ -469,12 +506,7 @@ const Atlas = (() => {
     if (!localPromise)
       localPromise = Earth.asset('data/places.json')
         .then((a) => {
-          cityList = a.map((row) => ({
-            row,
-            name: normalized(row[0]),
-            alias: normalized(row[5] || ''),
-            region: normalized(row[4] || ''),
-          }));
+          cityList = a.map(Towns.prepare);
         })
         .catch(() => {
           localPromise = null;
@@ -489,23 +521,8 @@ const Atlas = (() => {
       // A study covers one site. For an entire city the city entry comes first.
       if (normalized(p.place + ' ' + p.country + ' ' + cityDefs[p.key].title).includes(q)) result.push(p);
     }
-    const exact = [],
-      prefix = [];
-    const tokens = q.split(' '),
-      abbr = tokens.length > 1 ? tokens.at(-1) : '',
-      town = tokens.slice(0, -1).join(' ');
-    for (const v of cityList || []) {
-      if (
-        v.name === q ||
-        v.alias === q ||
-        (v.region && v.region === abbr && (v.name === town || v.alias === town))
-      ) {
-        exact.push(locationLabel(v.row));
-      } else if (prefix.length < 5 && (v.name.startsWith(q) || v.alias.startsWith(q)))
-        prefix.push(locationLabel(v.row));
-      if (exact.length >= 5) break;
-    }
-    return [...exact, ...result, ...prefix].slice(0, 7);
+    const all = Towns.find(q, cityList);
+    return [...all.filter((p) => p.exact), ...result, ...all.filter((p) => !p.exact)].slice(0, 7);
   }
   function previews() {
     return [
@@ -533,11 +550,13 @@ const Atlas = (() => {
       return;
     }
     showResults(nearby(q), 'Press Enter to search addresses and landmarks with Photon.');
-    if (!cityList)
-      cities().then(() => {
-        if (cityList && input.value.trim() === q && !$('resultsBox').hidden && !queryJob)
-          showResults(nearby(q), 'Press Enter to search addresses and landmarks with Photon.');
-      });
+    Promise.all([cities(), Towns.load(q)]).then(() => {
+      if (input.value.trim() === q && !$('resultsBox').hidden && !queryJob)
+        showResults(nearby(q), 'Press Enter to search addresses and landmarks with Photon.');
+    });
+  }
+  function valueHasRegion(q, p) {
+    return normalized(q).startsWith(normalized(p.place) + ' ');
   }
   async function submit(e) {
     e.preventDefault();
@@ -558,9 +577,21 @@ const Atlas = (() => {
     }
     queryJob?.abort();
     const ctl = (queryJob = new AbortController());
-    const local = nearby(q);
-    showResults(local, 'Looking up ' + q + '…', true);
+    showResults(nearby(q), 'Looking up ' + q + '…', true);
     try {
+      await Towns.load(q);
+      if (ctl !== queryJob || ctl.signal.aborted) return;
+      const local = nearby(q);
+      const matches = local.filter((r) => r.exact);
+      // An unambiguous town already has a known center. Only resolve ambiguous
+      // names, addresses and landmarks through the network geocoder.
+      if (matches.length === 1 && !/^\d+\s/.test(q)) {
+        select(matches[0]);
+        input.value = q;
+        $('emptyQuery').hidden = false;
+        lastAnswer = { q, all: local, local: true };
+        return;
+      }
       const rows = await Geography.lookup(q, ctl.signal);
       if (ctl !== queryJob || ctl.signal.aborted) return;
       const all = [
@@ -572,6 +603,16 @@ const Atlas = (() => {
         return;
       }
       // The first map result appears immediately. The search field can reopen alternatives.
+      const exact = local.find((r) => r.exact);
+      if (
+        exact &&
+        (!rows[0] || Math.hypot(exact.lat - rows[0].lat, exact.lon - rows[0].lon) > 0.26) &&
+        (local.filter((p) => p.exact).length === 1 || valueHasRegion(q, exact))
+      ) {
+        const duplicate = all.findIndex((p) => Math.hypot(p.lat - exact.lat, p.lon - exact.lon) < 0.008);
+        if (duplicate >= 0) all.splice(duplicate, 1);
+        all.unshift(exact);
+      }
       const best = all[0];
       select(best);
       input.value = q;
@@ -579,9 +620,16 @@ const Atlas = (() => {
       lastAnswer = { q, all };
     } catch (_) {
       if (!ctl.signal.aborted) {
-        await cities();
+        await Promise.all([cities(), Towns.load(q)]);
         if (!ctl.signal.aborted) {
           const known = nearby(q);
+          if (known.length && known[0].exact) {
+            select(known[0]);
+            input.value = q;
+            $('emptyQuery').hidden = false;
+            lastAnswer = { q, all: known, local: true };
+            return;
+          }
           showResults(
             known,
             known.length
@@ -599,13 +647,20 @@ const Atlas = (() => {
     input.focus();
     input.select();
     if (input.value.trim() && lastAnswer?.q === input.value.trim())
-      showResults(lastAnswer.all, 'Choose a different match · Photon / OpenStreetMap');
+      showResults(
+        lastAnswer.all,
+        lastAnswer.local ? 'Local matches · GeoNames' : 'Choose a different match · Photon / OpenStreetMap',
+      );
     else typeahead();
     cities();
   }
   input.addEventListener('focus', () => {
     const q = input.value.trim();
-    if (q && lastAnswer?.q === q) showResults(lastAnswer.all, 'Choose a result · Photon / OpenStreetMap');
+    if (q && lastAnswer?.q === q)
+      showResults(
+        lastAnswer.all,
+        lastAnswer.local ? 'Local matches · GeoNames' : 'Choose a result · Photon / OpenStreetMap',
+      );
     else typeahead();
     cities();
   });
@@ -655,6 +710,10 @@ const Atlas = (() => {
   on('brand', () => select(studies.nyc));
   on('exploreBtn', () => libraryDialog());
   on('returnPin', () => {
+    if (Outlook.opened()) {
+      Outlook.fit();
+      return;
+    }
     deck?.aim(activePlace);
     panel.hidden = false;
   });
@@ -676,7 +735,7 @@ const Atlas = (() => {
     if (!deck) return;
     const pt = deck.project(activePlace);
     const inView = pt.x >= 0 && pt.y >= 0 && pt.x < innerWidth && pt.y < innerHeight;
-    deck.switch(true, inView ? activePlace : null);
+    deck.switch(true, inView && !Outlook.opened() ? activePlace : null);
   });
   on('resume', resume);
   on('centerScan', () => {
@@ -693,7 +752,8 @@ const Atlas = (() => {
       if (exploring() && deck) {
         const switchLayout = phone() !== lastWidth <= 760;
         deck.resize();
-        if (switchLayout && activePlace && !panel.hidden)
+        if (Outlook.opened() && (switchLayout || Math.abs(innerWidth - lastWidth) > 30)) Outlook.fit(false);
+        else if (switchLayout && activePlace && !panel.hidden)
           deck.aim({ ...activePlace, zoom: deck.zoom() }, false);
         measure(deck);
       }

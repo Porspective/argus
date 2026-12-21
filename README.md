@@ -1,8 +1,16 @@
-# ARGUS • Satellite change detector
+# ARGUS • City growth and satellite change
 
 [Open the live app](https://porspective.github.io/argus/) · [Run the benchmark](RESEARCH.md#reproduce-the-test) · [See the ten test areas](docs/benchmark.json)
 
-I wanted to know where to look first if I had two satellite images of the same city, six years apart.
+I wanted to see where a city was growing and whether my code could spot where it might go next.
+
+**[Try the Austin growth outlook](https://porspective.github.io/argus/#map=30.223973,-97.614798&at=austin&growth=512&mode=next).** The compass compares eight directions. Pick a numbered area to see why it stands out. Select **Check Austin permits** to see how the satellite signal compares with the city’s records. The model uses land cover alone.
+
+**[Test the model in Norman](https://porspective.github.io/argus/#map=35.241055,-97.479505&at=norman&growth=512&mode=test).** I gave three methods the same task. With the local maps through 2022 as inputs, pick the 10% of eligible cells worth checking. Across 24 held-out areas, the model’s picks contained **32.4%** of later mapped gains on average. Following recent development got **26.1%**. The simpler method won in Las Vegas.
+
+[See the growth model, misses and limits](OUTLOOK.md) · [Download the 24 city results](docs/growth-test.json)
+
+The map can look up cities, addresses, landmarks and coordinates. The local index has 237,873 places. A location can be searchable even when its imagery is incomplete. If the evidence is weak, ARGUS marks the uncertainty or withholds the forecast.
 
 ![Argus around Manhattan. Street map by OpenFreeMap and OpenMapTiles, data © OpenStreetMap contributors. Contains modified Copernicus Sentinel data 2019, 2025.](docs/preview.jpg)
 
@@ -20,7 +28,7 @@ I wanted to know where to look first if I had two satellite images of the same c
 
 Choose **Back to map** for another place. Pan, zoom, tap or search. Select two years, a quarter and a width, then choose **Scan this area**. The settings button next to it includes a recent check for this quarter versus last year. A wider scan covers up to 20.48 km on each side. Large areas use more memory and can take a minute or more. You can cancel without losing your last scan.
 
-## What the program does
+## How the two-image detector works
 
 1. Search [Earth Search](https://github.com/Element84/earth-search) for Sentinel-2 Collection 1 images on the same projected grid. Check the local quality band before fetching the larger files.
 2. Read only the needed blocks from cloud-optimized GeoTIFFs on AWS. Convert digital numbers to reflectance using the metadata on each band.
@@ -28,7 +36,7 @@ Choose **Back to map** for another place. Pan, zoom, tap or search. Select two y
 4. Rank concentrations of change, show the largest connected patches, or switch to plain RGB difference. Check any point against the original observations. Each example has cached results and an option to rerun the model.
 5. Export a side-by-side PNG, review points and bounds as GeoJSON, or a georeferenced 10 m mask as GeoTIFF. A shared comparison preserves the selected pair, location, zoom, layers and divider. Saved areas stay in this browser. Checks run on demand.
 
-## Held-out test
+## Two-image detector test
 
 I trained the model using the [Onera Satellite Change Detection dataset](https://rcdaudt.github.io/oscd/). I used the published split of 14 training areas and 10 test areas. The test contains 3,077,936 pixels.
 
@@ -50,7 +58,7 @@ The site is static. Serve the public directory over HTTP so workers and local da
 ```sh
 python3 -m http.server 8020 --bind 127.0.0.1 --directory docs
 # Open http://127.0.0.1:8020/
-node --test tests/core.cjs
+node --test tests/core.cjs tests/outlook.cjs
 ```
 
 For an optional browser check, keep that server running. In a second terminal at the repository root, run the following. The script uses a clean browser, checks seven locations, exercises the controls and exported formats, and writes captures to a temporary directory. Phone layouts and touch inputs are emulated. It also starts and cancels a real search.
@@ -59,15 +67,19 @@ For an optional browser check, keep that server running. In a second terminal at
 npm install --no-save --package-lock=false playwright@1.62.1
 npx playwright install chromium
 node tests/map.cjs
+node tests/outlook-browser.cjs
 node tests/browser.cjs
 # To use an installed Chrome browser instead, run CHANNEL=chrome node tests/browser.cjs
 ```
 
-The included studies use local files. New scans need access to Earth Search and public S3. Their requests include the requested coordinates or scene identifiers. Local suggestions use the bundled city index. When you submit a place name, Photon receives the query. Coordinate search stays in the browser until the map or scan loads. The street map uses OpenFreeMap. Switching to satellite loads a 2025 EOX mosaic. Both services receive requests for the visible tiles. The dated comparison uses separate observations from the Sentinel archive. No login, API key or paid service is required. Use a current browser with WebAssembly, workers, Fetch and DecompressionStream support. JavaScript inference is available when WebAssembly is disabled.
+The included studies use local files. A searched location can fetch regional annual land-cover data from AWS. Street and satellite basemaps, submitted address lookups and optional city permit checks use external services. New scans need access to Earth Search and public S3. Their requests include the requested coordinates or scene identifiers. Local suggestions use the bundled city index. When you submit a place name, Photon receives the query. Coordinate search stays in the browser until the map or scan loads. The street map uses OpenFreeMap. Switching to satellite loads a 2025 EOX mosaic. Both services receive requests for the visible tiles. The dated comparison uses separate observations from the Sentinel archive. No login, API key or paid service is required. Use a current browser with WebAssembly, workers, Fetch and DecompressionStream support. JavaScript inference is available when WebAssembly is disabled.
 
 | File | Responsibility |
 | --- | --- |
 | [earth.js](docs/earth.js) | STAC, UTM grids, bounded TIFF range reads, reflectance scaling and local quality checks |
+| [growth.js](docs/growth.js) and [outlook-core.js](docs/outlook-core.js) | Shared spatial features, boosted model, historical replay and candidate areas |
+| [cover.js](docs/cover.js) and [outlook-worker.js](docs/outlook-worker.js) | Projection, remote TIFF ranges, decoding, local samples and progress |
+| [permits.js](docs/permits.js) | Optional citywide aggregate permit checks |
 | [atlas.js](docs/atlas.js) and [geography.js](docs/geography.js) | Map interaction, local search, geocoding and site selection |
 | [engine.js](docs/engine.js) | 42 features, tree interpreter and ranked search |
 | [analyze.js](docs/analyze.js) | Masking, overlapping strips and WebAssembly inference |
@@ -78,6 +90,6 @@ The included studies use local files. New scans need access to Earth Search and 
 
 ## Credits and reuse
 
-Contains modified Copernicus Sentinel data 2019–2026. The seven examples contain 52 dated acquisitions. Training and evaluation use OSCD, with imagery from 2015–2018. City lookup is derived from [GeoNames](https://www.geonames.org/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The research model and compiled tree weights are shared under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Original code, model weights, upstream imagery, city data and libraries have different terms. See [credits and terms](NOTICE.md).
+Contains modified Copernicus Sentinel data 2019–2026. The seven examples contain 52 dated acquisitions. Training and evaluation use OSCD, with imagery from 2015–2018. City lookup is derived from [GeoNames](https://www.geonames.org/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The OSCD research model and compiled tree weights are shared under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Original code, model weights, upstream imagery, city data and libraries have different terms. See [credits and terms](NOTICE.md).
 
 Built by Porter Robertson.
